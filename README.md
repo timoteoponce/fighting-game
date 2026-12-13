@@ -110,6 +110,16 @@ cd PJsClash
 ./PJsClash.x86_64
 ```
 
+Or, from a checkout, install it for your user with no sudo:
+
+```sh
+./build.sh install     # exports, then puts it in ~/.local: app-menu entry, icon, `pj-clash` command
+./build.sh uninstall   # removes it again; your settings and controller maps are kept
+```
+
+The game lands in `~/.local/share/pj-clash/`, which is also where `voices/` and
+`music/` go for an installed copy.
+
 - Needs a graphics card or driver with **OpenGL 3.3** (almost any PC from the last 12+ years; Mesa drivers are fine).
 - The game starts in **fullscreen**. **F11** (or Alt+Enter) switches between fullscreen and a window.
   To start windowed: `./PJsClash.x86_64 --windowed`
@@ -252,7 +262,7 @@ Tip: if the D-pad does nothing, press the adapter's **Analog** button and set it
 - CPU vs CPU demo: `godot --path . -- --demo` (optional: `--chars=ulises,emilia --stage=library`; stages: field, library, rooftop, dojo, beach, snow)
 - Jump to one screen: `godot --path . -- --screen=select` (`splash`, `title`, `select`, `arcade`, `fight`, `setup`, `howto`, `options`; `icon` is the dev-only icon render, see `tools/make_icon.gd`). `--full-meter` starts the hyper bar full. `--demo` and any `--screen=` skip the logo slam.
 - Gameplay tests: `godot --headless --path . -- --test` (add `--balance` for a CPU win/damage report across every pairing — 60 matches with a four-fighter roster, more as the roster grows)
-- Build for Linux: `./build_linux.sh` (needs the Godot 4.7 export templates) → `build/PJsClash-linux-x86_64.tar.gz`
+- Build for Linux: `./build_linux.sh` (needs the Godot 4.7 export templates) → `build/PJsClash-linux-x86_64.tar.gz`; `./build.sh install` exports that and installs it for the current user under `~/.local` (`./build.sh uninstall` reverses it)
 - Build for web: `./build_web.sh` (same templates, plus the web ones) → `build/web/`. Serve that directory over **https** — the export is threaded, so the page must be cross-origin isolated, which browsers only allow in a secure context.
 - Build for Android: `./build_android.sh` (same templates, plus a JDK on the `PATH` and the Android SDK, both pointed at in Editor Settings > Export > Android) → `build/android/PJsClash.apk`. Signs with the `GODOT_ANDROID_KEYSTORE_RELEASE_*` environment variables when set, else a self-signed `build/android/release.keystore` (fresh per machine, so such builds do not upgrade over each other). CI injects the stable key from secrets.
 - The launcher icon: `godot --path . -- --screen=icon` re-renders `art/icon.png` (needs a real rendering context — not headless — so a window appears briefly). The export takes it from `application/config/icon` for the launcher, the adaptive foreground and the Android 12+ splash.

@@ -13,6 +13,9 @@
 #   linux             export the Linux build (wraps build_linux.sh)
 #   web               export the web build (wraps build_web.sh)
 #   android           export the Android APK (wraps build_android.sh; needs a JDK + Android SDK)
+#   install           export Linux and install it for this user under ~/.local (no sudo):
+#                     app-menu entry, icon and a `pj-clash` command
+#   uninstall         remove that install (settings and controller maps are kept)
 #   clean             remove build/ and the .godot/ import cache
 #
 # Extra args are forwarded after `--` for run/test/balance/demo.
@@ -38,7 +41,54 @@ import_if_needed() {
 }
 
 usage() {
-    echo "usage: ./build.sh <import|run|test|balance|demo|screen NAME|linux|web|android|clean> [args...]"
+    echo "usage: ./build.sh <import|run|test|balance|demo|screen NAME|linux|web|android|install|uninstall|clean> [args...]"
+}
+
+# Per-user install: everything under ~/.local, so no sudo. The binary embeds its
+# .pck (export preset `embed_pck=true`), so one file plus the icon is the whole
+# game. The icon is a 432px PNG, not a hicolor size, so it lives beside the
+# binary and the desktop entry names it by absolute path.
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+APP_DIR="$DATA_HOME/pj-clash"
+BIN_LINK="$HOME/.local/bin/pj-clash"
+DESKTOP_FILE="$DATA_HOME/applications/pj-clash.desktop"
+
+do_install() {
+    ./build_linux.sh
+    echo "installing for $USER into ~/.local ..."
+    mkdir -p "$APP_DIR" "$(dirname "$BIN_LINK")" "$(dirname "$DESKTOP_FILE")"
+    install -m 755 build/PJsClash/PJsClash.x86_64 "$APP_DIR/PJsClash.x86_64"
+    install -m 644 art/icon.png "$APP_DIR/icon.png"
+    ln -sf "$APP_DIR/PJsClash.x86_64" "$BIN_LINK"
+    cat > "$DESKTOP_FILE" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=PJ's Clash
+GenericName=Fighting Game
+Comment=A 2D fighting game for kids
+Exec=$APP_DIR/PJsClash.x86_64
+Path=$APP_DIR
+Icon=$APP_DIR/icon.png
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=fighting;fighter;versus;arcade;
+DESKTOP
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database -q "$(dirname "$DESKTOP_FILE")" || true
+    fi
+    echo "installed: start it from the app menu (PJ's Clash) or run: pj-clash"
+    echo "optional voice clips and music go in $APP_DIR/voices/ and $APP_DIR/music/"
+    case ":$PATH:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) echo "note: ~/.local/bin is not on your PATH; use the app menu or $APP_DIR/PJsClash.x86_64" ;;
+    esac
+}
+
+do_uninstall() {
+    rm -f "$BIN_LINK" "$DESKTOP_FILE" "$APP_DIR/PJsClash.x86_64" "$APP_DIR/icon.png"
+    # Only goes if empty: voices/ and music/ dropped in by hand stay put.
+    rmdir "$APP_DIR" 2>/dev/null || true
+    echo "uninstalled (settings and controller maps in ~/.local/share/godot/app_userdata are kept)"
 }
 
 case "${1:-help}" in
@@ -77,6 +127,12 @@ case "${1:-help}" in
         ;;
     android)
         ./build_android.sh
+        ;;
+    install)
+        do_install
+        ;;
+    uninstall)
+        do_uninstall
         ;;
     clean)
         rm -rf build .godot

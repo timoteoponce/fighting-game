@@ -33,7 +33,10 @@ godot --path . -- --screen=select                               # jump straight 
 ```
 
 - **`./build.sh <task>` wraps all of these by name** (`run`, `test`, `balance`,
-  `demo`, `screen NAME`, `linux`, `web`, `android`, `clean`). Its play tasks
+  `demo`, `screen NAME`, `linux`, `web`, `android`, `install`, `uninstall`, `clean`).
+  `install` runs `build_linux.sh` and copies the binary and `art/icon.png` into
+  `~/.local/share/pj-clash/`, plus a `~/.local/bin/pj-clash` symlink and a
+  `.desktop` entry; `uninstall` removes exactly those and leaves user data. Its play tasks
   import the class cache on demand, so a fresh clone runs with `./build.sh run`
   and no other step.
 - **Args after `--` are read by the game** (`OS.get_cmdline_user_args()`, `scripts/main.gd:12`).
