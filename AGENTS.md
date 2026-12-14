@@ -43,7 +43,7 @@ godot --path . -- --screen=select                               # jump straight 
 - **Args after `--` are read by the game** (`OS.get_cmdline_user_args()`, `scripts/main.gd:12`).
   Engine flags like `--windowed` / `--fullscreen` must go **before** the `--` or they are ignored.
 - Full flag set: `--demo --test --balance --chars=a,b --stage=library --screen=NAME
-  --full-meter`. Screens: `splash title select arcade fight setup howto options`
+  --full-meter`. Screens: `splash title select arcade fight setup howto options closet`
   (plus the dev-only `icon`, which re-renders the launcher PNG — see `tools/make_icon.gd`).
   The player-facing list is the README's "For developers" section. Cold boot is
   `splash`. `--demo` and any `--screen=` skip the logo slam; coming back from a
@@ -115,10 +115,11 @@ bite you.
   through the pause menu. The boss is the whole reason the `hidden` flag exists.
 - **No script preloads anywhere.** Types resolve via `class_name` globals
   (`Fight`, `Fighter`, `MoveData`, `CharacterDef`, `FighterRenderer`, `UI`, ...) plus
-  4 autoloads: `Controls` (input polling + joypad remap), `GameState` (match setup,
+  5 autoloads: `Controls` (input polling + joypad remap), `GameState` (match setup,
   screen switching, `make_character`), `Sfx` (synthesized audio, plus optional files
   in `voices/` and `music/`) and `Settings` (volumes, match rules and stage choice,
-  saved to `user://settings.cfg`). Adding a `preload` would be off-style.
+  saved to `user://settings.cfg`), plus `Closet` (outfits, see "The dress-up
+  closet"). Adding a `preload` would be off-style.
 - **The match is drawn in code; a few recordings are files.** Fighters, stages, the
   HUD, the menus and synthesized SFX are all generated in code — the one
   committed image, `art/icon.png`, is the launcher icon and is never loaded by
@@ -209,7 +210,7 @@ bite you.
   that is not a cellphone. A mouse click must not call it.
   The title is a set of big buttons (`UI.big_button`, laid out by
   `TitleScreen._buttons()` and hit-tested by `button_at`): FIGHT! (arcade) and
-  FIGHT WITH FRIENDS (vs) in a column, plus a small strip. Pause and options
+  DRESS UP (closet) and FIGHT WITH FRIENDS (vs) in a column, plus a small strip. Pause and options
   menus still use `UI.menu` / `UI.menu_index_at`. On fighter select the
   touch device is already player 1, and `CharSelect.column_bit()` maps a tap
   on the active name to left / light / right for one poll.
@@ -446,6 +447,28 @@ so existing moves keep working untouched:
 - Impact feedback: `Fighter.contact` (contact-pose countdown) and `shook` (jitter) are set
   during hit resolution, which runs *after* fighters step, so `Fight` calls
   `Fighter.freeze_visual()` from the hitstop branch to make those frames visible.
+
+## The dress-up closet
+
+- **`Closet` is the fifth autoload** (`autoload/closet.gd`, after `Settings`),
+  saving `{id: {shirt, pants, shoes, accent, hat, extra, nick}}` to
+  `user://closet.cfg`. `GameState.make_character` calls `Closet.apply(def)` on
+  every fighter it builds, so menus, HUD portraits and the match all wear it.
+  It recolours `def.colors` only. `alt_colors` stays the fighter's own, so a
+  mirror match still tells P2 apart, and it sets `def.hat` / `def.extra` /
+  `def.nickname`. It never touches a `MoveData`.
+- **Colour slots are derived, not listed:** `Closet.slot_keys(def, slot)` is the
+  slot's anchor key (`shorts` beats `pants`, because Ulises' `pants` is bare
+  thigh) plus every key with the same default colour, minus skin-coloured keys
+  and keys anchored by another slot. A new character needs no closet code.
+- **Hats and face extras are shared drawers** in `FighterRenderer._draw_wear`,
+  called in head space right after `draw_hair_front`, so every kid can wear
+  every item. A new item is one `match` branch plus an entry in `Closet.HATS` /
+  `EXTRAS`. The no-`Color.WHITE`-fill rule applies.
+- `tests/sim_test.gd:_ready` empties `Closet.outfits` and sets
+  `persist = false`, so tests see fighters as shipped and never write the
+  player's closet. `_test_closet` covers the slots, `apply`, hitbox
+  invariance and the screen.
 
 ## Easy Fighting and the coach
 
