@@ -30,6 +30,11 @@ class Scripted:
 
 
 func _ready() -> void:
+	# Easy Fighting and the coach are on by default for players. Every check
+	# below is about the raw rules, so the assist is off unless a test turns it
+	# on (and the coach never writes settings.cfg from a test run).
+	Settings.easy_mode = false
+	Settings.tips_enabled = false
 	_test_roster()
 	_test_logo_sting()
 	_test_touch()
@@ -55,6 +60,8 @@ func _ready() -> void:
 	_test_air_block()
 	_test_quick_rise()
 	_test_block()
+	_test_easy_mode()
+	_test_coach()
 	_test_demo_match()
 	_test_settings()
 	_test_pause()
@@ -1313,6 +1320,102 @@ func _test_block() -> void:
 	check(blocked, "holding back blocks")
 	check(p2.health == hp, "normals do no damage through block")
 	f.free()
+
+
+## Easy Fighting: the guard blocks for a player who does nothing, L+H with a
+## full bar and no direction is the super, and a third L into connected lights
+## becomes the launcher. With it off, none of that happens.
+func _test_easy_mode() -> void:
+	print("[easy fighting]")
+	Settings.easy_mode = true
+	var f := _new_fight("ulises", "emilia")
+	_start(f)
+	var p1 := f.fighters[0]
+	var p2 := f.fighters[1]
+	check(p1.is_easy(), "a human fighter gets the assist")
+	p2.position.x = p1.position.x + 45.0
+	p2.easy_guard_p = 1.0
+	_script(p1, [[HE, 2], [0, 60]])
+	var hp := p2.health
+	var blocked := false
+	for i in 40:
+		f._physics_process(1.0 / 60.0)
+		blocked = blocked or p2.state == Fighter.S.BLOCK
+	check(blocked and p2.health == hp, "the auto-guard blocks for a player holding nothing")
+	f.free()
+
+	f = _new_fight("ulises", "emilia")
+	_start(f)
+	p1 = f.fighters[0]
+	p2 = f.fighters[1]
+	p2.position.x = p1.position.x + 45.0
+	p2.easy_guard_p = 0.0
+	var d := p1.def
+	var lg: int = d.moves["L"].startup + d.moves["L"].hitstop + 1
+	_script(p1, [[LI, 2], [0, lg], [LI, 2], [0, lg], [LI, 2], [0, 60]])
+	var launched := false
+	for i in 120:
+		f._physics_process(1.0 / 60.0)
+		launched = launched or p2.state == Fighter.S.LAUNCHED
+	check(launched, "mashing L, L, L becomes L, L, H and launches")
+	f.free()
+
+	for easy: bool in [true, false]:
+		Settings.easy_mode = easy
+		f = _new_fight("ulises", "emilia")
+		_start(f)
+		p1 = f.fighters[0]
+		p2 = f.fighters[1]
+		p2.position.x = p1.position.x + 220.0  # out of throw range
+		p1.meter = Fighter.HYPER_COST
+		_script(p1, [[LI | HE, 2], [0, 120]])
+		var seen := _watch_move(f, p1, 100)
+		var want := _expected(p1, "hyper") if easy else _expected(p1, "proj")
+		check(seen.has(want), ("easy: plain L+H with a full bar is the super (%s)" if easy else "normal: plain L+H stays the projectile (%s)") % str(seen))
+		f.free()
+	var cpu := Fighter.new()
+	cpu.input_source = CpuInput.new(1)
+	Settings.easy_mode = true
+	check(not cpu.is_easy(), "the CPU never gets the assist")
+	cpu.free()
+	Settings.easy_mode = false
+
+
+## The coach shows the first tip early in the round, with the player's own
+## buttons, only once per match, and stays quiet when tips are off.
+func _test_coach() -> void:
+	print("[coach]")
+	var seen_before: Dictionary = Settings.tips_seen.duplicate()
+	Settings.tips_seen = {}
+	Settings.tips_enabled = true
+	var f := _new_fight("ulises", "emilia")
+	f.coach.persist = false
+	_start(f)
+	_run(f, 40)
+	var b: Dictionary = f.coach.boxes[0]
+	check(b["id"] == "attack" and b["left"] > 0, "the first tip is how to attack (%s)" % b["id"])
+	# A scripted test fighter reads as the first keyboard, whose light is F.
+	check(str(b["text"]).contains("Press %s" % Controls.button_label(Controls.KB1, "light")), "the tip names the player's own key (%s)" % b["text"])
+	check(Controls.button_label(0, "heavy") == "H", "a pad player is told L and H")
+	var p1 := f.fighters[0]
+	p1.meter = Fighter.HYPER_COST
+	_run(f, 5)
+	check(b["id"] == "super", "a full bar jumps the queue with the super tip")
+	check(int(Settings.tips_seen.get("super", 0)) == 1, "a shown tip is counted")
+	b["left"] = 0
+	b["cool"] = 0
+	_run(f, 5)
+	check(b["id"] != "super" or b["left"] == 0, "a tip is not repeated in the same match")
+	f.free()
+	Settings.tips_seen = {}
+	Settings.tips_enabled = false
+	f = _new_fight("ulises", "emilia")
+	f.coach.persist = false
+	_start(f)
+	_run(f, 60)
+	check(f.coach.boxes[0]["left"] == 0, "no tips when HELP TIPS is off")
+	f.free()
+	Settings.tips_seen = seen_before
 
 
 func _test_demo_match() -> void:

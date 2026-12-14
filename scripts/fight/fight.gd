@@ -27,6 +27,7 @@ var projectiles: Array[Projectile] = []
 var stage: Stage
 var effects: Effects
 var foreground: Foreground
+var coach: Coach
 var camera: Camera2D
 var hud: Hud
 var debug_draw: Node2D
@@ -146,6 +147,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.fight = self
 	layer.add_child(hud)
+	coach = Coach.new(self)
+	layer.add_child(coach)
 	Controls.device_changed.connect(_on_device_changed)
 	# Android's back button is routed through the window (the engine would
 	# otherwise quit the app; `quit_on_go_back` is off in project.godot).
@@ -282,6 +285,7 @@ func _physics_process(_delta: float) -> void:
 	stage.dim = move_toward(stage.dim, 1.0 if _hyper_focus() != null else 0.0, 0.05)
 	stage.cam_y = camera.position.y
 	stage.cam_zoom = cam_z
+	coach.update()
 	_update_phase()
 
 
@@ -360,7 +364,7 @@ func _arcade_over() -> void:
 		GameState.arcade_advance()
 		GameState.goto("arcade")
 		return
-	if GameState.arcade_continues > 0:
+	if GameState.arcade_continues > 0 or Settings.easy_mode:
 		_open_menu("CONTINUE?", ["CONTINUE", "QUIT TO TITLE"])
 	else:
 		_open_menu("GAME OVER", ["QUIT TO TITLE"])
@@ -779,29 +783,39 @@ func _process(_delta: float) -> void:
 
 ## In-fight options sub-menu. LEFT/RIGHT changes the highlighted row; every
 ## change saves immediately (autoload/settings.gd).
+## The in-fight OPTIONS sub-menu, in the same order as the options screen.
+const OPTIONS_ITEMS := ["EASY FIGHTING", "HELP TIPS", "SFX VOLUME", "VOICE VOLUME", "MUSIC VOLUME", "ROUNDS TO WIN", "TIMER", "STAGE", "BACK"]
+
+
 func _options_change(d: int) -> void:
 	var menu := _current_menu()
 	var row: int = menu["idx"]
-	match row:
-		0:  # SFX VOLUME
+	match OPTIONS_ITEMS[row]:
+		"EASY FIGHTING":
+			Settings.easy_mode = not Settings.easy_mode
+			Sfx.play("select")
+		"HELP TIPS":
+			Settings.tips_enabled = not Settings.tips_enabled
+			Sfx.play("select")
+		"SFX VOLUME":
 			Settings.sfx_volume = clampf(Settings.sfx_volume + d * 0.1, 0.0, 1.0)
 			Sfx.apply_volumes()
 			Sfx.play("confirm")
-		1:  # VOICE VOLUME
+		"VOICE VOLUME":
 			Settings.voice_volume = clampf(Settings.voice_volume + d * 0.1, 0.0, 1.0)
 			Sfx.apply_volumes()
 			Sfx.play("confirm")
-		2:  # MUSIC VOLUME
+		"MUSIC VOLUME":
 			Settings.music_volume = clampf(Settings.music_volume + d * 0.1, 0.0, 1.0)
 			Sfx.apply_volumes()
 			Sfx.play("confirm")
-		3:  # ROUNDS TO WIN
+		"ROUNDS TO WIN":
 			Settings.rounds_to_win = clampi(Settings.rounds_to_win + d, 1, 3)
 			Sfx.play("select")
-		4:  # TIMER
+		"TIMER":
 			Settings.timer_enabled = not Settings.timer_enabled
 			Sfx.play("select")
-		5:  # STAGE
+		"STAGE":
 			var stages := ["", "field", "library", "rooftop", "dojo", "beach", "snow"]
 			var i := stages.find(Settings.stage)
 			if i < 0:
@@ -820,11 +834,14 @@ func _menu_action(item: String) -> void:
 			for f in fighters:
 				f.resync_input()
 		"OPTIONS":
-			_open_menu("OPTIONS", ["SFX VOLUME", "VOICE VOLUME", "MUSIC VOLUME", "ROUNDS TO WIN", "TIMER", "STAGE", "BACK"])
+			_open_menu("OPTIONS", OPTIONS_ITEMS.duplicate())
 		"CONTINUE":
 			menu_stack.clear()
 			paused = false
-			GameState.arcade_continues -= 1
+			# Easy Fighting never runs out of continues: a kid can always
+			# try that fight again.
+			if not Settings.easy_mode:
+				GameState.arcade_continues -= 1
 			wins = [0, 0]
 			round_num = 1
 			for f in fighters:

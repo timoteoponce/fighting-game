@@ -19,7 +19,7 @@ var LOCKED: Array[String] = []
 var mode := "vs"  # "vs", "cpu", "demo" (CPU vs CPU), "arcade" or "training"
 var devices := [-1, -2]  # input device per player
 var chars := ["ulises", "emilia"]
-var cpu_level := 2
+var cpu_level := 1  # EASY: a first match should be winnable
 var stage := ""  # "" = random
 var debug_full_meter := false  # --full-meter: start rounds with 3 hyper levels
 ## Where the options screen returns to. Only "title" for now; the pause menu
@@ -99,12 +99,15 @@ func arcade_done() -> bool:
 
 
 ## How hard the current opponent thinks. The ladder ramps EASY -> NORMAL ->
-## HARD, and the boss is always HARD, so a run gets tenser as it goes.
+## HARD, and the boss is always HARD, so a run gets tenser as it goes. With
+## Easy Fighting on, the whole ramp is one step gentler: VERY EASY -> NORMAL,
+## and the boss is NORMAL.
 func arcade_level() -> int:
+	var low := 0 if Settings.easy_mode else 1
 	if arcade_ladder.is_empty():
-		return CPU_LEVELS.size() - 1
+		return low + 2
 	var n := arcade_ladder.size()
-	return clampi(1 + int(round(2.0 * float(arcade_index) / maxf(1.0, float(n - 1)))), 0, CPU_LEVELS.size() - 1)
+	return clampi(low + int(round(2.0 * float(arcade_index) / maxf(1.0, float(n - 1)))), 0, CPU_LEVELS.size() - 1)
 
 
 ## Builds the roster from `characters/*.gd`. A file whose name starts with "_"
