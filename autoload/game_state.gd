@@ -110,7 +110,7 @@ func arcade_level() -> int:
 ## Builds the roster from `characters/*.gd`. A file whose name starts with "_"
 ## (the template) is skipped, and so is anything that isn't a CharacterDef with
 ## an id. Exported builds may present scripts as `.gdc` or `.remap`, so those
-## are folded back to the `.gd` path the engine actually loads. A fighter with
+## are folded back to the `.gd` path the engine actually loads, once each. A fighter with
 ## `hidden = true` goes into `LOCKED`, not `CHARACTERS`.
 func _scan_characters() -> void:
 	_registry.clear()
@@ -122,6 +122,9 @@ func _scan_characters() -> void:
 		return
 	var ids: Array[String] = []
 	var entries := []  # [sort_order, id]
+	# An export lists one script under two names (`x.gd.remap` and `x.gdc`),
+	# which both fold back to `x.gd`. Load each folded path once.
+	var seen := {}
 	for file in dir.get_files():
 		if file.begins_with("_"):
 			continue
@@ -130,8 +133,9 @@ func _scan_characters() -> void:
 			name = name.trim_suffix(".remap")
 		elif name.ends_with(".gdc"):
 			name = name.trim_suffix("c")
-		if not name.ends_with(".gd"):
+		if not name.ends_with(".gd") or seen.has(name):
 			continue
+		seen[name] = true
 		var script := load(CHARACTER_DIR.path_join(name)) as GDScript
 		if script == null:
 			continue

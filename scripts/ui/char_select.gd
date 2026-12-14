@@ -23,6 +23,11 @@ const TOWER_BASE := 345.0
 
 
 func _ready() -> void:
+	# Open on the fighter each player picked last time.
+	for i in 2:
+		var at := GameState.CHARACTERS.find(str(Settings.last_chars[i]))
+		if at >= 0:
+			slots[i]["char"] = at
 	for i in 2:
 		var r := FighterRenderer.new()
 		r.base_scale = 1.35
@@ -266,6 +271,8 @@ func _slot_of(dev: int) -> int:
 
 func _start_fight() -> void:
 	GameState.devices = [slots[0]["dev"], slots[1]["dev"]]
+	Settings.last_chars = [GameState.CHARACTERS[slots[0]["char"]], Settings.last_chars[1] if _arcade() else GameState.CHARACTERS[slots[1]["char"]]]
+	Settings.save_settings()
 	if _arcade():
 		GameState.start_arcade(GameState.CHARACTERS[slots[0]["char"]])
 		GameState.goto("arcade")
@@ -290,7 +297,7 @@ func _draw() -> void:
 	var hint := "LEFT / RIGHT: choose     L: confirm     H: back"
 	if Controls.phone:
 		hint = "ARROWS or tap the name     L: confirm     H: back"
-	UI.text(self, Vector2(320, 352), hint, 11, Color(1, 1, 1, 0.8))
+	UI.text(self, Vector2(320, 352), hint, 13, Color(1, 1, 1, 0.8))
 
 
 func _draw_slot(i: int) -> void:
@@ -306,11 +313,11 @@ func _draw_slot(i: int) -> void:
 	var choosing: bool = (not s["ready"] and s["dev"] != Controls.NONE and not is_cpu) or (is_cpu and cpu_step == 1)
 	var name_text: String = ("<  %s  >" % def.display) if choosing else def.display
 	UI.text(self, Vector2(cx, 90), name_text, 26, Color(1, 0.95, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 8, Color(0.1, 0.05, 0.2))
-	UI.text(self, Vector2(cx, 108), "Likes: " + def.likes, 10, Color(1, 1, 1, 0.9))
+	UI.text(self, Vector2(cx, 110), "Likes: " + def.likes, 12, Color(1, 1, 1, 0.9))
 	# With more than two fighters, say how far through the roster you are —
 	# otherwise cycling through names feels endless.
 	if GameState.CHARACTERS.size() > 2:
-		UI.text(self, Vector2(cx, 120), "%d / %d" % [int(s["char"]) + 1, GameState.CHARACTERS.size()], 9, Color(1, 1, 1, 0.55))
+		UI.text(self, Vector2(cx, 124), "%d / %d" % [int(s["char"]) + 1, GameState.CHARACTERS.size()], 11, Color(1, 1, 1, 0.55))
 	var status := ""
 	var col := Color.WHITE
 	if is_cpu:
@@ -331,16 +338,16 @@ func _draw_slot(i: int) -> void:
 		status = "READY!"
 		col = Color(0.5, 1, 0.5)
 	if status != "":
-		UI.text(self, Vector2(cx, 128), status, 14, col)
-	UI.text(self, Vector2(14.0 if i == 0 else 626.0, 252), "(HYPER needs a full meter)", 9, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
+		UI.text(self, Vector2(cx, 142), status, 16, col)
+	UI.text(self, Vector2(14.0 if i == 0 else 626.0, 252), "(SUPER needs a full meter)", 11, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
 	if s["dev"] != Controls.NONE and not is_cpu:
-		UI.text(self, Vector2(cx, 322), Controls.device_name(s["dev"]), 10, Color(1, 1, 1, 0.8))
-	UI.text(self, Vector2(14.0 if i == 0 else 626.0, 136), "SPECIAL MOVES", 10, Color(1, 0.8, 0.95), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
+		UI.text(self, Vector2(cx, 326), Controls.device_name(s["dev"]), 12, Color(1, 1, 1, 0.8))
+	UI.text(self, Vector2(14.0 if i == 0 else 626.0, 158), "SPECIAL MOVES", 12, Color(1, 0.8, 0.95), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
 	for j in def.specials_text.size():
 		var row: Array = def.specials_text[j]
-		var y := 152.0 + j * 15.0
+		var y := 172.0 + j * 15.0
 		var x := 14.0 if i == 0 else 626.0
-		UI.text(self, Vector2(x, y), "%s: %s" % [row[0], row[1]], 10, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
+		UI.text(self, Vector2(x, y), "%s: %s" % [row[0], row[1]], 11, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
 
 
 ## The right side of the arcade select screen: the run's tower, previewed from
@@ -350,8 +357,8 @@ func _draw_arcade_panel() -> void:
 	var pick: String = GameState.CHARACTERS[slots[0]["char"]]
 	UI.text(self, Vector2(cx, 60), "ARCADE", 16, Color(1, 1, 1, 0.9))
 	UI.text(self, Vector2(cx, 90), "THE TOWER", 26, Color(1, 0.95, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 8, Color(0.1, 0.05, 0.2))
-	UI.text(self, Vector2(cx, 112), "Beat the whole roster...", 10, Color(1, 1, 1, 0.9))
-	UI.text(self, Vector2(cx, 128), "...then someone is waiting.", 10, Color(1, 0.8, 0.95))
+	UI.text(self, Vector2(cx, 112), "Beat the whole roster...", 12, Color(1, 1, 1, 0.9))
+	UI.text(self, Vector2(cx, 128), "...then someone is waiting.", 12, Color(1, 0.8, 0.95))
 	UI.text(self, Vector2(cx, 158), "OPPONENTS", 10, Color(1, 0.8, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 3)
 	var n := GameState.CHARACTERS.size()
 	var h := _tower_block_h()

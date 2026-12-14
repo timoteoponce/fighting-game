@@ -20,6 +20,10 @@ var timer_enabled := true
 ## "" = random stage each match, otherwise a key of Stage.KINDS.
 var stage := ""
 
+## The fighter each player picked last time, by id, so fighter select opens
+## on your own kid instead of making you scroll to them every time.
+var last_chars: Array = ["", ""]
+
 
 func _ready() -> void:
 	load_settings()
@@ -33,6 +37,7 @@ func save_settings() -> void:
 	cfg.set_value("match", "rounds_to_win", rounds_to_win)
 	cfg.set_value("match", "timer", timer_enabled)
 	cfg.set_value("match", "stage", stage)
+	cfg.set_value("select", "last_chars", last_chars)
 	cfg.save(SAVE_PATH)
 
 
@@ -48,6 +53,9 @@ func load_settings() -> void:
 		rounds_to_win = clampi(int(cfg.get_value("match", "rounds_to_win", rounds_to_win)), 1, 3)
 		timer_enabled = bool(cfg.get_value("match", "timer", timer_enabled))
 		stage = str(cfg.get_value("match", "stage", stage))
+	var lc = cfg.get_value("select", "last_chars", last_chars)
+	if lc is Array and (lc as Array).size() == 2:
+		last_chars = [str(lc[0]), str(lc[1])]
 
 
 ## Linear 0.0-1.0 to dB. 0.0 mutes: linear_to_db of a tiny positive value,

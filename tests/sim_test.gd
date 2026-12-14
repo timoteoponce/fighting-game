@@ -43,6 +43,7 @@ func _ready() -> void:
 	_test_arcade()
 	_test_damage_scale()
 	_test_arcade_ui()
+	_test_title()
 	_test_arcade_tower()
 	_test_movement("ulises")
 	_test_throw("ulises")
@@ -328,6 +329,39 @@ func _test_arcade_ui() -> void:
 	check(GameState.chars == [GameState.arcade_player, GameState.arcade_opponent()],
 		"START begins the bout from the tower")
 	s.free()
+	for c in muted:
+		GameState.screen_requested.connect(c["callable"])
+
+
+## The kid-sized title: FIGHT! is highlighted on arrival and starts the
+## arcade, the pad walks down into the small strip, and a click on a button's
+## face presses that button.
+func _test_title() -> void:
+	print("[title]")
+	var muted: Array = GameState.screen_requested.get_connections()
+	for c in muted:
+		GameState.screen_requested.disconnect(c["callable"])
+	var saved_mode := GameState.mode
+	var s := TitleScreen.new()
+	add_child(s)
+	var bs := s._buttons()
+	check(bs[s.idx]["action"] == "fight", "FIGHT! is selected when the title opens")
+	check(s.button_at((bs[1]["rect"] as Rect2).get_center()) == 1, "a click on a big button hits it")
+	check(s.button_at(Vector2(4, 4)) == -1, "a click on the background hits nothing")
+	s._move(Controls.DOWN)
+	s._move(Controls.DOWN)
+	check(bs[s.idx]["row"] == 1, "DOWN past the big buttons lands on the small strip")
+	var first_small := s.idx
+	s._move(Controls.RIGHT)
+	check(s.idx == first_small + 1, "RIGHT walks along the small strip")
+	s._move(Controls.UP)
+	check(bs[s.idx]["row"] == 0, "UP from the strip goes back to the big buttons")
+	s.idx = 0
+	GameState.mode = "vs"
+	s._confirm()
+	check(GameState.mode == "arcade", "FIGHT! starts the one-player arcade")
+	s.free()
+	GameState.mode = saved_mode
 	for c in muted:
 		GameState.screen_requested.connect(c["callable"])
 

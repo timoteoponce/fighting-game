@@ -16,9 +16,8 @@ Six stages, picked at random each match: a soccer stadium at dusk, a magic
 library hall, a rooftop at night, a dojo at sunset, a beach at sunset and a
 snowy park.
 
-- **Ulises**: soccer, running, reading and video games. Fast, and he plays with a
-  real ball that rolls around the stage — with it at his feet he is quicker and
-  hits harder, without it he is a much poorer fighter. His supers are a
+- **Ulises**: soccer, running, reading and video games. Fast, with a soccer-ball
+  Power Shot and a sprint dash. His supers are a
   game-over beam and a slide down the length of the pitch, and he throws the
   controller into both.
 - **Emilia**: wizard stories, anime, drawing and aerobics. High jumps, a long-range wand spark, and a doodle-dragon hyper.
@@ -27,8 +26,11 @@ snowy park.
 
 Everyone has **two supers** — see "Two supers, one meter bar" below.
 
-Modes: **VS Player** (2 players, local) and **Arcade** (single player, a tower
-through the whole roster with a secret boss at the top — see below).
+The title screen has two big buttons: **FIGHT!** is the single-player
+Arcade (a tower through the whole roster with a secret boss at the top — see
+below), and **FIGHT WITH FRIENDS** is a local 2-player match. Under them, a
+row of small buttons: HOW TO PLAY, OPTIONS, PADS (controller setup) and QUIT.
+Fighter select opens on the fighter each player picked last time.
 
 ## Arcade
 
@@ -66,8 +68,8 @@ on the desktop build. A cellphone, held sideways, gets see-through buttons:
 arrows on the left, L and H on the right. Those presses are the same buttons
 as a controller, so they run the menus and the fight. Fighter select starts
 with you already in — the arrows change the fighter, L confirms, and a tap
-on the name does the same thing. On the title menu, tap the row you want
-(VS PLAYER, VS CPU, and the rest). The buttons are only drawn for a
+on the name does the same thing. On the title menu, tap the button you want
+(FIGHT!, FIGHT WITH FRIENDS, and the rest). The buttons are only drawn for a
 cellphone's touch screen. A computer, a tablet or a touchscreen laptop
 keeps the keyboard and gamepad, and clicking a title row there still works.
 
@@ -117,13 +119,25 @@ cd PJsClash
   (`ls -l /dev/input/`). On most desktops this works out of the box; otherwise add
   your user to the `input` group: `sudo usermod -aG input $USER` and log in again.
 
+### Installing from source (app menu + command)
+
+```sh
+./build.sh install     # exports the Linux build and installs it for your user
+./build.sh uninstall   # removes it again; settings and controller maps are kept
+```
+
+`install` needs the Godot 4.7 export templates and no `sudo`. It puts the game in
+`~/.local/share/pjs-clash/`, adds **PJ's Clash** to the app menu, and adds a
+`pjs-clash` command in `~/.local/bin`. Optional `voices/`, `music/` and
+`gamecontrollerdb.txt` go in `~/.local/share/pjs-clash/`, next to the executable.
+
 ### First-run checklist (a fresh machine)
 
 1. Untar somewhere the user can write to and run `./PJsClash.x86_64`.
 2. The title screen opens fullscreen and shows the version in the bottom-left.
 3. Open **OPTIONS**: move a volume and confirm the confirm-blip changes; set
    **STAGE** to a specific stage and start a match to confirm it sticks.
-4. Open **CONTROLLER SETUP** if a pad is misread; the mapping is remembered for
+4. Open **PADS** (controller setup) if a pad is misread; the mapping is remembered for
    that controller model.
 5. Optional folders live next to the executable and are picked up on launch:
    `voices/<character>/<line>.wav|ogg`, `music/*.ogg|wav|mp3`,
@@ -235,7 +249,7 @@ Any file you leave out keeps its synthesized voice. Keep clips short (under a se
 ## PS2 controllers with USB adapters
 
 Generic PS2-to-USB adapters often aren't recognized, so their buttons come out scrambled.
-To fix that, open **Controller Setup** from the title screen:
+To fix that, open **PADS** (Controller Setup) from the title screen:
 
 1. Press any button on the pad you want to set up.
 2. Press each button it asks for: Up, Down, Left, Right, Light, Heavy, Start.
@@ -248,7 +262,7 @@ Tip: if the D-pad does nothing, press the adapter's **Analog** button and set it
 ## For developers
 
 - Engine: **Godot 4.7** (GDScript). Fighters, stages, the HUD and hit effects are drawn in code into a 320x180 buffer, so a body can move every frame and the pixels stay chunky. No image file is loaded by the game at all; the one committed PNG, `art/icon.png`, is the Android launcher/desktop-window icon, rendered once by `tools/make_icon.gd` and never read at runtime. Shouts and the soundtrack are synthesized until you drop files in `voices/` or `music/`.
-- Run from source: `./build.sh run`, which imports the class cache on demand so a fresh checkout needs no other step (opens fullscreen; F11 or Alt+Enter toggles). The same task runner wraps the commands below by name (`test`, `balance`, `demo`, `screen NAME`, `linux`, `web`, `android`); the raw `godot` invocations work too, once the checkout is imported. Engine flags such as `--windowed` go *before* the `--`.
+- Run from source: `./build.sh run`, which imports the class cache on demand so a fresh checkout needs no other step (opens fullscreen; F11 or Alt+Enter toggles). The same task runner wraps the commands below by name (`test`, `balance`, `demo`, `screen NAME`, `linux`, `web`, `android`, `install`, `uninstall`); the raw `godot` invocations work too, once the checkout is imported. Engine flags such as `--windowed` go *before* the `--`.
 - CPU vs CPU demo: `godot --path . -- --demo` (optional: `--chars=ulises,emilia --stage=library`; stages: field, library, rooftop, dojo, beach, snow)
 - Jump to one screen: `godot --path . -- --screen=select` (`splash`, `title`, `select`, `arcade`, `fight`, `setup`, `howto`, `options`; `icon` is the dev-only icon render, see `tools/make_icon.gd`). `--full-meter` starts the hyper bar full. `--demo` and any `--screen=` skip the logo slam.
 - Gameplay tests: `godot --headless --path . -- --test` (add `--balance` for a CPU win/damage report across every pairing — 60 matches with a four-fighter roster, more as the roster grows)
@@ -314,6 +328,16 @@ is specific to it — a nose, a unibrow, a snaggletooth. The shared face already
 handles blinking, X eyes on a knockout and the squint on an attack.
 
 ## Changelog
+
+### A title screen made for kids
+
+The main menu was six small rows of text, and the first one, VS PLAYER, needs a
+second controller. After PJ-Racing's front door, it is now two big buttons —
+**FIGHT!** (straight into the one-player Arcade) and **FIGHT WITH FRIENDS**
+(2 players) — with the grown-up options in a strip of small buttons under them.
+The pad moves between them, and a click or a tap presses one. The fighter
+select text is bigger, and each player starts on the fighter they picked last
+time.
 
 ### Supers surge, boil and burst in their own colours
 

@@ -33,7 +33,11 @@ godot --path . -- --screen=select                               # jump straight 
 ```
 
 - **`./build.sh <task>` wraps all of these by name** (`run`, `test`, `balance`,
-  `demo`, `screen NAME`, `linux`, `web`, `android`, `clean`). Its play tasks
+  `demo`, `screen NAME`, `linux`, `web`, `android`, `install`, `uninstall`,
+  `clean`). `install` runs `build_linux.sh` and copies the (pck-embedded)
+  binary and `art/icon.png` into `~/.local/share/pjs-clash/`, with a
+  `~/.local/bin/pjs-clash` symlink and a `.desktop` entry; `uninstall` removes
+  them and keeps `user://`. Its play tasks
   import the class cache on demand, so a fresh clone runs with `./build.sh run`
   and no other step.
 - **Args after `--` are read by the game** (`OS.get_cmdline_user_args()`, `scripts/main.gd:12`).
@@ -203,7 +207,10 @@ bite you.
   (`InputEventScreenTouch` → `Controls.adopt_touch()`) asks the browser
   again, for a page that was not ready at boot, and still refuses anything
   that is not a cellphone. A mouse click must not call it.
-  The title rows are hit-tested (`UI.menu_index_at`). On fighter select the
+  The title is a set of big buttons (`UI.big_button`, laid out by
+  `TitleScreen._buttons()` and hit-tested by `button_at`): FIGHT! (arcade) and
+  FIGHT WITH FRIENDS (vs) in a column, plus a small strip. Pause and options
+  menus still use `UI.menu` / `UI.menu_index_at`. On fighter select the
   touch device is already player 1, and `CharSelect.column_bit()` maps a tap
   on the active name to left / light / right for one poll.
 
@@ -484,9 +491,11 @@ input did nothing. Move the opponent out of range before scripting another super
   reads `Settings.rounds_to_win`, `Settings.timer_enabled` and `Settings.stage`;
   the old `ROUNDS_TO_WIN` / random-stage constants are gone. `Sfx.apply_volumes()`
   reads `Settings.sfx_volume` / `voice_volume` / `music_volume`, applied as
-  `base_db + Settings.lin2db(v)`. Nothing else writes settings except the
+  `base_db + Settings.lin2db(v)`. Rules and volumes are written only by the
   options screen and the in-fight options sub-menu, both of which call
-  `Settings.save_settings()` on every change.
+  `Settings.save_settings()` on every change. The one other writer is
+  `CharSelect._start_fight`, which records `Settings.last_chars` (each
+  player's last pick, by id) so select opens on it next time.
 - **`scripts/ui/options_screen.gd` is a normal screen** (`main.gd:_switch`
   branch `"options"`), reached from the title screen and returning to
   `GameState.options_return`. The pause menu does **not** navigate there: it
@@ -527,9 +536,9 @@ input did nothing. Move the opponent out of range before scripting another super
   same guards as an unplugged controller, so a phone call parks the fight on
   the pause menu.
 - **`Controls.phone` is always true on Android** (no browser probe, no
-  keyboard), so the touch pad, `CharSelect`'s tap mapping and the phone title
-  default (`VS CPU`) all come along; `TitleScreen._items()` keeps QUIT on
-  Android (an app can be closed) and only drops it on the web build.
+  keyboard), so the touch pad and `CharSelect`'s tap mapping come along;
+  `TitleScreen._buttons()` keeps QUIT on Android (an app can be closed) and
+  only drops it on the web build.
 
 ## Testing quirks
 
