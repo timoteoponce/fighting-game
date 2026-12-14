@@ -19,7 +19,7 @@ var LOCKED: Array[String] = []
 var mode := "vs"  # "vs", "cpu", "demo" (CPU vs CPU), "arcade" or "training"
 var devices := [-1, -2]  # input device per player
 var chars := ["ulises", "emilia"]
-var cpu_level := 2
+var cpu_level := 1  # EASY: a first match should be winnable
 var stage := ""  # "" = random
 var debug_full_meter := false  # --full-meter: start rounds with 3 hyper levels
 ## Where the options screen returns to. Only "title" for now; the pause menu
@@ -99,18 +99,21 @@ func arcade_done() -> bool:
 
 
 ## How hard the current opponent thinks. The ladder ramps EASY -> NORMAL ->
-## HARD, and the boss is always HARD, so a run gets tenser as it goes.
+## HARD, and the boss is always HARD, so a run gets tenser as it goes. With
+## Easy Fighting on, the whole ramp is one step gentler: VERY EASY -> NORMAL,
+## and the boss is NORMAL.
 func arcade_level() -> int:
+	var low := 0 if Settings.easy_mode else 1
 	if arcade_ladder.is_empty():
-		return CPU_LEVELS.size() - 1
+		return low + 2
 	var n := arcade_ladder.size()
-	return clampi(1 + int(round(2.0 * float(arcade_index) / maxf(1.0, float(n - 1)))), 0, CPU_LEVELS.size() - 1)
+	return clampi(low + int(round(2.0 * float(arcade_index) / maxf(1.0, float(n - 1)))), 0, CPU_LEVELS.size() - 1)
 
 
 ## Builds the roster from `characters/*.gd`. A file whose name starts with "_"
 ## (the template) is skipped, and so is anything that isn't a CharacterDef with
 ## an id. Exported builds may present scripts as `.gdc` or `.remap`, so those
-## are folded back to the `.gd` path the engine actually loads. A fighter with
+## are folded back to the `.gd` path the engine actually loads, once each. A fighter with
 ## `hidden = true` goes into `LOCKED`, not `CHARACTERS`.
 func _scan_characters() -> void:
 	_registry.clear()
@@ -122,6 +125,9 @@ func _scan_characters() -> void:
 		return
 	var ids: Array[String] = []
 	var entries := []  # [sort_order, id]
+	# An export lists one script under two names (`x.gd.remap` and `x.gdc`),
+	# which both fold back to `x.gd`. Load each folded path once.
+	var seen := {}
 	for file in dir.get_files():
 		if file.begins_with("_"):
 			continue
@@ -130,8 +136,9 @@ func _scan_characters() -> void:
 			name = name.trim_suffix(".remap")
 		elif name.ends_with(".gdc"):
 			name = name.trim_suffix("c")
-		if not name.ends_with(".gd"):
+		if not name.ends_with(".gd") or seen.has(name):
 			continue
+		seen[name] = true
 		var script := load(CHARACTER_DIR.path_join(name)) as GDScript
 		if script == null:
 			continue

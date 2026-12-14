@@ -1,11 +1,33 @@
 class_name TitleScreen
 extends Node2D
 
-const ITEMS := ["VS PLAYER", "ARCADE", "OPTIONS", "HOW TO PLAY", "CONTROLLER SETUP", "QUIT"]
-const MENU_AT := Vector2(320, 150)
-const MENU_SIZE := 17
-const MENU_SPACING := 28
+## The kid-sized front door, after PJ-Racing's: a couple of big buttons that
+## each go straight to the fun, and a row of small grown-up buttons under them.
+## Every entry is [caption, action, colour, row]; row 0 is the big column, row 1
+## the small strip. `_layout()` turns them into rects, which the pad, the mouse
+## and a finger all share.
+const BIG := [
+	["FIGHT!", "fight", Color("ffb21f")],
+	["FIGHT WITH FRIENDS", "friends", Color("2a7bd8")],
+]
+const SMALL := [
+	["HOW TO PLAY", "howto"],
+	["OPTIONS", "options"],
+	["PADS", "setup"],
+	["QUIT", "quit"],
+]
+const BIG_W := 280.0
+const BIG_TOP := 150.0
+const BIG_H := [50.0, 38.0]
+const BIG_GAP := 10.0
+const BIG_FONT := [30, 20]
+const SMALL_Y := 278.0
+const SMALL_W := 92.0
+const SMALL_H := 26.0
+const SMALL_GAP := 8.0
+const SMALL_COL := Color("6a5c8a")
 
+## Selected button: an index into `_buttons()`.
 var idx := 0
 var t := 0.0
 var _left := false
@@ -18,25 +40,78 @@ func _ready() -> void:
 	for i in 2:
 		var r := FighterRenderer.new()
 		r.setup(GameState.make_character(GameState.CHARACTERS[i]))
-		r.base_scale = 1.75 * r.def.size
+		r.base_scale = 1.55 * r.def.size
 		r.facing = 1 if i == 0 else -1
-		r.position = Vector2(105 if i == 0 else 535, 318)
+		r.position = Vector2(72 if i == 0 else 568, 322)
 		add_child(r)
 		chibis.append(r)
-	# VS CPU is the match one person can finish. VS PLAYER stays in the list
-	# for a second gamepad.
-	if Controls.phone:
-		idx = 1
 
 
-## QUIT closes a desktop window and the Android app. A page has nothing to
-## close, so the web phone build drops it.
-func _items() -> Array:
-	if not Controls.phone or not OS.has_feature("web"):
-		return ITEMS
-	var items: Array = ITEMS.duplicate()
-	items.erase("QUIT")
-	return items
+## Every button on the screen as {label, action, col, rect, row}. QUIT closes a
+## desktop window and the Android app; a page has nothing to close, so the web
+## phone build drops it.
+func _buttons() -> Array:
+	var out := []
+	var y := BIG_TOP
+	for i in BIG.size():
+		var h: float = BIG_H[mini(i, BIG_H.size() - 1)]
+		out.append({"label": BIG[i][0], "action": BIG[i][1], "col": BIG[i][2], "row": 0,
+				"size": BIG_FONT[mini(i, BIG_FONT.size() - 1)], "rect": Rect2(320.0 - BIG_W * 0.5, y, BIG_W, h)})
+		y += h + BIG_GAP
+	var small := []
+	for e in SMALL:
+		if e[1] == "quit" and Controls.phone and OS.has_feature("web"):
+			continue
+		small.append(e)
+	var total := small.size() * SMALL_W + (small.size() - 1) * SMALL_GAP
+	var x := 320.0 - total * 0.5
+	for e in small:
+		out.append({"label": e[0], "action": e[1], "col": SMALL_COL, "row": 1, "size": 11,
+				"rect": Rect2(x, SMALL_Y, SMALL_W, SMALL_H)})
+		x += SMALL_W + SMALL_GAP
+	return out
+
+
+## The button under `point`, or -1.
+func button_at(point: Vector2) -> int:
+	var bs := _buttons()
+	for i in bs.size():
+		if (bs[i]["rect"] as Rect2).grow(4.0).has_point(point):
+			return i
+	return -1
+
+
+## Pad navigation. UP/DOWN walk the big column and drop into the small strip
+## at the bottom; LEFT/RIGHT walk the strip. Wraps top to bottom.
+func _move(bits: int) -> void:
+	var bs := _buttons()
+	var n_big := 0
+	for b in bs:
+		if b["row"] == 0:
+			n_big += 1
+	var n_small := bs.size() - n_big
+	var on_small := idx >= n_big
+	var old := idx
+	if bits & Controls.DOWN:
+		if on_small:
+			idx = 0
+		elif idx + 1 < n_big:
+			idx += 1
+		else:
+			idx = n_big
+	elif bits & Controls.UP:
+		if on_small:
+			idx = n_big - 1
+		elif idx > 0:
+			idx -= 1
+		else:
+			idx = n_big
+	elif on_small and bits & Controls.LEFT:
+		idx = n_big + posmod(idx - n_big - 1, n_small)
+	elif on_small and bits & Controls.RIGHT:
+		idx = n_big + posmod(idx - n_big + 1, n_small)
+	if idx != old:
+		Sfx.play("select")
 
 
 func _process(delta: float) -> void:
@@ -47,33 +122,28 @@ func _process(delta: float) -> void:
 		var intro := int(t * 0.4 + i * 0.5) % 2 == 0
 		r.prop = r.def.intro_prop if intro else ""
 		r.update_pose(r.def.pose("intro" if intro else "idle", {"lean": 6 + sin(t * 3.0 + i) * 3.0}), 0.1)
-	var items := _items()
 	if not _left:
-		if Controls.any_just_pressed(Controls.UP) != Controls.NONE:
-			idx = posmod(idx - 1, items.size())
-			Sfx.play("select")
-		if Controls.any_just_pressed(Controls.DOWN) != Controls.NONE:
-			idx = posmod(idx + 1, items.size())
-			Sfx.play("select")
+		for bit: int in [Controls.UP, Controls.DOWN, Controls.LEFT, Controls.RIGHT]:
+			if Controls.any_just_pressed(bit) != Controls.NONE:
+				_move(bit)
 		if Controls.any_just_pressed(Controls.LIGHT | Controls.START) != Controls.NONE:
-			_confirm(items)
+			_confirm()
 	queue_redraw()
 
 
-## A finger on the words. The pad still moves the highlight; this is for the
-## tap on "VS CPU" itself, which is nowhere near the pad.
+## A finger or a click on a button presses it. The pad still moves the
+## highlight; this is for a tap on the button itself.
 func _input(event: InputEvent) -> void:
 	if _left:
 		return
 	var at := _press_at(event)
 	if at.x < 0.0:
 		return
-	var items := _items()
-	var hit := UI.menu_index_at(items, at, MENU_AT, MENU_SIZE, MENU_SPACING)
+	var hit := button_at(at)
 	if hit < 0:
 		return
 	idx = hit
-	_confirm(items)
+	_confirm()
 	get_viewport().set_input_as_handled()
 
 
@@ -89,24 +159,25 @@ func _press_at(event: InputEvent) -> Vector2:
 	return Vector2(-1, -1)
 
 
-func _confirm(items: Array) -> void:
+func _confirm() -> void:
 	_left = true
 	Sfx.play("confirm")
-	match items[idx]:
-		"VS PLAYER":
-			GameState.mode = "vs"
-			GameState.goto("select")
-		"ARCADE":
+	match _buttons()[idx]["action"]:
+		"fight":
+			# The one-player game with a beginning and an end: the arcade tower.
 			GameState.mode = "arcade"
 			GameState.goto("select")
-		"OPTIONS":
+		"friends":
+			GameState.mode = "vs"
+			GameState.goto("select")
+		"options":
 			GameState.options_return = "title"
 			GameState.goto("options")
-		"HOW TO PLAY":
+		"howto":
 			GameState.goto("howto")
-		"CONTROLLER SETUP":
+		"setup":
 			GameState.goto("setup")
-		"QUIT":
+		"quit":
 			get_tree().quit()
 
 
@@ -125,9 +196,12 @@ func _draw() -> void:
 	var bob := sin(t * 2.5) * 3.0
 	UI.title(self, Vector2(320, 58 + bob), "PJ'S", 44, Color("ffd23f"))
 	UI.title(self, Vector2(320, 112 - bob), "CLASH", 44, Color("ff8ab8"))
-	UI.menu(self, _items(), idx, MENU_AT, MENU_SIZE, MENU_SPACING)
-	var hint := "P1: WASD + F / G     P2: Arrows + K / L     Gamepads: D-pad + buttons     F11: fullscreen"
+	var bs := _buttons()
+	for i in bs.size():
+		var b: Dictionary = bs[i]
+		UI.big_button(self, b["rect"], b["label"], b["col"], i == idx, t, b["size"])
+	var hint := "MOVE: D-pad / WASD / arrows      PRESS: L  (F or K)      F11: fullscreen"
 	if Controls.phone:
-		hint = "TAP A ROW     or PAD + L     A second player needs a gamepad"
-	UI.text(self, Vector2(320, 350), hint, 10, Color(1, 1, 1, 0.8))
-	UI.text(self, Vector2(10, 350), "v" + ProjectSettings.get_setting("application/config/version"), 10, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 2)
+		hint = "TAP A BUTTON     or PAD + L     A second player needs a gamepad"
+	UI.text(self, Vector2(320, 334), hint, 12, Color(1, 1, 1, 0.85))
+	UI.text(self, Vector2(10, 352), "v" + ProjectSettings.get_setting("application/config/version"), 10, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 2)

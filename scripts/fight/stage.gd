@@ -21,6 +21,19 @@ var cam_zoom := 1.2
 var t := 0.0
 var dim := 0.0
 var hyper_color := Color(1, 0.4, 0.8)
+## Depth haze per stage: the colour of its own air. Everything behind the
+## floor is washed toward it, so the crowd, the shelves and the skyline sit
+## back and the two kids — the only full-contrast thing on screen — pop out.
+## Kids read a fight by the bodies; a background as loud as the fighters is
+## the difference between "busy" and "clear".
+## The alpha is a per-stage strength: a stage whose backdrop is already soft
+## (the dojo's paper walls) needs much less than the stadium crowd.
+const HAZE := {
+	"field": Color("4a2a6a", 1.0), "library": Color("2a1f44", 0.9), "rooftop": Color("1c1a34", 0.9),
+	"dojo": Color("6a3a24", 0.35), "beach": Color("f0a878", 0.8), "snow": Color("c8d2ea", 0.8),
+}
+const HAZE_TOP := 0.18
+const HAZE_FLOOR := 0.42
 
 
 func _process(delta: float) -> void:
@@ -119,6 +132,7 @@ func _draw_field() -> void:
 		draw_rect(Rect2(x, 228, 112, 14), c.darkened(0.6))
 		UI.text(self, Vector2(x + 56, 240), msgs[i % msgs.size()], 10, c, HORIZONTAL_ALIGNMENT_CENTER, 0, Color.BLACK, UI.arcade_font())
 	# Pitch.
+	_haze(244.0)
 	layer(1.0)
 	UI.gradient_rect(self, Rect2(-300, 244, 1600, 200), Color("2f7a2c"), Color("4caf45"))
 	for i in 26:
@@ -259,6 +273,7 @@ func _draw_library() -> void:
 				draw_arc(Vector2(ex, 244), 27.0 - k * 5.0, PI, TAU, 16, [Color.RED, Color.ORANGE, Color.YELLOW, Color.GREEN][k], 3.0, true)
 		draw_rect(Rect2(ex - 38, 246, 76, 5), Color("8b5a2b"))
 	# Marble floor with a glowing magic circle.
+	_haze(282.0)
 	layer(1.0)
 	UI.gradient_rect(self, Rect2(-300, 282, 1600, 170), Color("2a1f44"), Color("4a3a70"))
 	for row in 5:
@@ -356,6 +371,7 @@ func _draw_rooftop() -> void:
 				if (i + wy + wx) % 4 != 0:
 					draw_rect(Rect2(x + 8 + wx * 13, 256 - h + wy * 14, 5, 6), Color(0.7, 0.8, 1.0, 0.25))
 	# Rooftop floor: tar paper with a parapet.
+	_haze(268.0)
 	layer(1.0)
 	UI.gradient_rect(self, Rect2(-300, 268, 1600, 200), Color("2a2438"), Color("1a1626"))
 	draw_rect(Rect2(-300, 268, 1600, 6), Color("3a3450"))
@@ -431,6 +447,7 @@ func _draw_dojo() -> void:
 		draw_colored_polygon(FighterRenderer.ellipse_pts(Vector2(lx + sway, 88), 12, 16), lc)
 		draw_circle(Vector2(lx + sway, 88), 20.0, Color(lc, 0.15), true, -1.0, true)
 	# Wooden floor.
+	_haze(268.0)
 	layer(1.0)
 	UI.gradient_rect(self, Rect2(-300, 268, 1600, 200), Color("6a4020"), Color("4a2a12"))
 	for i in 20:
@@ -489,6 +506,7 @@ func _draw_beach() -> void:
 			var tip := Vector2(px, 200) + Vector2.from_angle(a) * 70.0
 			draw_colored_polygon(PackedVector2Array([Vector2(px, 200), tip + Vector2.from_angle(a + 0.3) * 20.0, tip + Vector2.from_angle(a - 0.3) * 20.0]), Color("1a4a20"))
 	# Sand.
+	_haze(268.0)
 	layer(1.0)
 	UI.gradient_rect(self, Rect2(-300, 268, 1600, 200), Color("e8c890"), Color("c8a060"))
 	for i in 50:
@@ -552,6 +570,7 @@ func _draw_snow() -> void:
 		draw_circle(Vector2(lx, ly), 1.5, lc, true, -1.0, true)
 		draw_circle(Vector2(lx, ly), 4.0, Color(lc, 0.2), true, -1.0, true)
 	# Snowy floor.
+	_haze(268.0)
 	layer(1.0)
 	UI.gradient_rect(self, Rect2(-300, 268, 1600, 200), Color("d0d8e8"), Color("a0a8c0"))
 	# Frozen pond.
@@ -573,6 +592,17 @@ func _draw_snow() -> void:
 
 
 # --- Overlays -------------------------------------------------------------------------
+
+## Washes everything already drawn above `floor_y` toward the stage's air
+## colour, thicker near the floor (the busiest band, right behind the bodies)
+## and thinner up in the sky. Drawn in floor space, just before the floor.
+func _haze(floor_y: float) -> void:
+	layer(1.0)
+	var col: Color = HAZE.get(kind, Color("4a2a6a", 1.0))
+	var top := Color(col, HAZE_TOP * col.a)
+	UI.gradient_rect(self, Rect2(-400, -600, 1800, 600.0 + floor_y - 140.0), top, top)
+	UI.gradient_rect(self, Rect2(-400, floor_y - 140.0, 1800, 140.0), top, Color(col, HAZE_FLOOR * col.a))
+
 
 func _draw_vignette() -> void:
 	var hw := 320.0 / cam_zoom + 20.0

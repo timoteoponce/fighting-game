@@ -186,6 +186,17 @@ func device_name(dev: int) -> String:
 	return "Pad %d: %s" % [dev + 1, Input.get_joy_name(dev)]
 
 
+## What to call a button on screen, for the player holding `dev`: the key
+## itself on a keyboard ("F", "K"), the game's own name on a pad ("L", "H").
+## Only one of the two, never "H (L)": the second keyboard's heavy key *is* L.
+func button_label(dev: int, action: String) -> String:
+	if KEYS.has(dev) and KEYS[dev].has(action):
+		var keys: Array = KEYS[dev][action]
+		return OS.get_keycode_string(int(keys[0])).to_upper()
+	var names := {"light": "L", "heavy": "H", "start": "START", "up": "UP", "down": "DOWN"}
+	return names.get(action, action.to_upper())
+
+
 ## Current held mask for a device.
 func read(dev: int) -> int:
 	var m := 0

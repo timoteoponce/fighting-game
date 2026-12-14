@@ -92,6 +92,13 @@ var air_jumps := 0  # extra jumps left before touching the ground
 var air_dashes := 0  # air dashes left before touching the ground
 var air_dash_timer := 0  # frames of suspended gravity during an air dash
 var ghosts: Array[FighterRenderer] = []  # MvC-style afterimages
+## Easy Fighting: whether this threat is one the assist guards, rolled once per
+## threat so the guard is generous but not perfect.
+var _guard := false
+var _was_threatened := false
+var _easy_rng := RandomNumberGenerator.new()
+var easy_guard_p := EASY_GUARD_P  # tests pin it to 0 or 1
+var _mash_swap := false
 var _ghost_next := 0
 
 
@@ -179,7 +186,54 @@ func poll_input() -> void:
 	var mask := 0
 	if input_enabled and input_source:
 		mask = input_source.sample(self)
+		if is_easy():
+			mask = _easy_assist(mask)
 	buf.push(mask)
+
+
+## Easy Fighting (Settings.easy_mode) is on for human players only, so the CPU
+## and the balance numbers are untouched.
+func is_easy() -> bool:
+	return Settings.easy_mode and input_source != null and input_source.is_human()
+
+
+## Chance the assist guards a given attack. High enough that a kid who never
+## blocks still survives, low enough that blocking yourself still matters.
+const EASY_GUARD_P := 0.7
+
+## The Easy Fighting input assist. It only ever *adds or swaps bits* in the
+## mask a human produced — the fighter code downstream is the same code every
+## player runs, which keeps fighters input-source agnostic.
+##  1. Auto-guard: standing still (no forward, no attack) while the opponent
+##     swings or throws a projectile holds BACK for you, most of the time.
+##  2. One-button super: L+H with a full bar and no direction is BACK+L+H.
+##  3. Mash combo: a third L into a string of connected lights is the H
+##     launcher, so L, L, L is the classic L, L, H.
+func _easy_assist(mask: int) -> int:
+	var prev := buf.current()
+	var pressed := mask & ~prev
+	var dirs := Controls.UP | Controls.DOWN | Controls.LEFT | Controls.RIGHT
+	var lh := Controls.LIGHT | Controls.HEAVY
+	if (pressed & Controls.LIGHT and mask & Controls.HEAVY == 0 and state == S.ATTACK and move != null
+			and move.level == 0 and move_connected and chain >= 2 and on_ground()):
+		_mash_swap = true
+	# The swap lasts for the whole press: the L still held next frame must not
+	# read as a fresh L, or it pairs with the H it became into an L+H special.
+	if _mash_swap:
+		if mask & Controls.LIGHT:
+			mask = (mask & ~Controls.LIGHT) | Controls.HEAVY
+		else:
+			_mash_swap = false
+	if (pressed & lh and mask & lh == lh and mask & dirs == 0 and on_ground()
+			and meter >= HYPER_COST):
+		mask |= _back()
+	var threat := fight != null and opponent != null and on_ground() and is_actionable() and _threatened()
+	if threat and not _was_threatened:
+		_guard = _easy_rng.randf() < easy_guard_p
+	_was_threatened = threat
+	if threat and _guard and mask & (_fwd() | lh | Controls.UP) == 0:
+		mask |= _back()
+	return mask
 
 
 ## After a pause: forget old presses and treat currently held buttons as

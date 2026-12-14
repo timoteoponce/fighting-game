@@ -30,6 +30,11 @@ class Scripted:
 
 
 func _ready() -> void:
+	# Easy Fighting and the coach are on by default for players. Every check
+	# below is about the raw rules, so the assist is off unless a test turns it
+	# on (and the coach never writes settings.cfg from a test run).
+	Settings.easy_mode = false
+	Settings.tips_enabled = false
 	_test_roster()
 	_test_logo_sting()
 	_test_touch()
@@ -43,6 +48,7 @@ func _ready() -> void:
 	_test_arcade()
 	_test_damage_scale()
 	_test_arcade_ui()
+	_test_title()
 	_test_arcade_tower()
 	_test_movement("ulises")
 	_test_throw("ulises")
@@ -54,6 +60,8 @@ func _ready() -> void:
 	_test_air_block()
 	_test_quick_rise()
 	_test_block()
+	_test_easy_mode()
+	_test_coach()
 	_test_demo_match()
 	_test_settings()
 	_test_pause()
@@ -328,6 +336,39 @@ func _test_arcade_ui() -> void:
 	check(GameState.chars == [GameState.arcade_player, GameState.arcade_opponent()],
 		"START begins the bout from the tower")
 	s.free()
+	for c in muted:
+		GameState.screen_requested.connect(c["callable"])
+
+
+## The kid-sized title: FIGHT! is highlighted on arrival and starts the
+## arcade, the pad walks down into the small strip, and a click on a button's
+## face presses that button.
+func _test_title() -> void:
+	print("[title]")
+	var muted: Array = GameState.screen_requested.get_connections()
+	for c in muted:
+		GameState.screen_requested.disconnect(c["callable"])
+	var saved_mode := GameState.mode
+	var s := TitleScreen.new()
+	add_child(s)
+	var bs := s._buttons()
+	check(bs[s.idx]["action"] == "fight", "FIGHT! is selected when the title opens")
+	check(s.button_at((bs[1]["rect"] as Rect2).get_center()) == 1, "a click on a big button hits it")
+	check(s.button_at(Vector2(4, 4)) == -1, "a click on the background hits nothing")
+	s._move(Controls.DOWN)
+	s._move(Controls.DOWN)
+	check(bs[s.idx]["row"] == 1, "DOWN past the big buttons lands on the small strip")
+	var first_small := s.idx
+	s._move(Controls.RIGHT)
+	check(s.idx == first_small + 1, "RIGHT walks along the small strip")
+	s._move(Controls.UP)
+	check(bs[s.idx]["row"] == 0, "UP from the strip goes back to the big buttons")
+	s.idx = 0
+	GameState.mode = "vs"
+	s._confirm()
+	check(GameState.mode == "arcade", "FIGHT! starts the one-player arcade")
+	s.free()
+	GameState.mode = saved_mode
 	for c in muted:
 		GameState.screen_requested.connect(c["callable"])
 
@@ -1279,6 +1320,102 @@ func _test_block() -> void:
 	check(blocked, "holding back blocks")
 	check(p2.health == hp, "normals do no damage through block")
 	f.free()
+
+
+## Easy Fighting: the guard blocks for a player who does nothing, L+H with a
+## full bar and no direction is the super, and a third L into connected lights
+## becomes the launcher. With it off, none of that happens.
+func _test_easy_mode() -> void:
+	print("[easy fighting]")
+	Settings.easy_mode = true
+	var f := _new_fight("ulises", "emilia")
+	_start(f)
+	var p1 := f.fighters[0]
+	var p2 := f.fighters[1]
+	check(p1.is_easy(), "a human fighter gets the assist")
+	p2.position.x = p1.position.x + 45.0
+	p2.easy_guard_p = 1.0
+	_script(p1, [[HE, 2], [0, 60]])
+	var hp := p2.health
+	var blocked := false
+	for i in 40:
+		f._physics_process(1.0 / 60.0)
+		blocked = blocked or p2.state == Fighter.S.BLOCK
+	check(blocked and p2.health == hp, "the auto-guard blocks for a player holding nothing")
+	f.free()
+
+	f = _new_fight("ulises", "emilia")
+	_start(f)
+	p1 = f.fighters[0]
+	p2 = f.fighters[1]
+	p2.position.x = p1.position.x + 45.0
+	p2.easy_guard_p = 0.0
+	var d := p1.def
+	var lg: int = d.moves["L"].startup + d.moves["L"].hitstop + 1
+	_script(p1, [[LI, 2], [0, lg], [LI, 2], [0, lg], [LI, 2], [0, 60]])
+	var launched := false
+	for i in 120:
+		f._physics_process(1.0 / 60.0)
+		launched = launched or p2.state == Fighter.S.LAUNCHED
+	check(launched, "mashing L, L, L becomes L, L, H and launches")
+	f.free()
+
+	for easy: bool in [true, false]:
+		Settings.easy_mode = easy
+		f = _new_fight("ulises", "emilia")
+		_start(f)
+		p1 = f.fighters[0]
+		p2 = f.fighters[1]
+		p2.position.x = p1.position.x + 220.0  # out of throw range
+		p1.meter = Fighter.HYPER_COST
+		_script(p1, [[LI | HE, 2], [0, 120]])
+		var seen := _watch_move(f, p1, 100)
+		var want := _expected(p1, "hyper") if easy else _expected(p1, "proj")
+		check(seen.has(want), ("easy: plain L+H with a full bar is the super (%s)" if easy else "normal: plain L+H stays the projectile (%s)") % str(seen))
+		f.free()
+	var cpu := Fighter.new()
+	cpu.input_source = CpuInput.new(1)
+	Settings.easy_mode = true
+	check(not cpu.is_easy(), "the CPU never gets the assist")
+	cpu.free()
+	Settings.easy_mode = false
+
+
+## The coach shows the first tip early in the round, with the player's own
+## buttons, only once per match, and stays quiet when tips are off.
+func _test_coach() -> void:
+	print("[coach]")
+	var seen_before: Dictionary = Settings.tips_seen.duplicate()
+	Settings.tips_seen = {}
+	Settings.tips_enabled = true
+	var f := _new_fight("ulises", "emilia")
+	f.coach.persist = false
+	_start(f)
+	_run(f, 40)
+	var b: Dictionary = f.coach.boxes[0]
+	check(b["id"] == "attack" and b["left"] > 0, "the first tip is how to attack (%s)" % b["id"])
+	# A scripted test fighter reads as the first keyboard, whose light is F.
+	check(str(b["text"]).contains("Press %s" % Controls.button_label(Controls.KB1, "light")), "the tip names the player's own key (%s)" % b["text"])
+	check(Controls.button_label(0, "heavy") == "H", "a pad player is told L and H")
+	var p1 := f.fighters[0]
+	p1.meter = Fighter.HYPER_COST
+	_run(f, 5)
+	check(b["id"] == "super", "a full bar jumps the queue with the super tip")
+	check(int(Settings.tips_seen.get("super", 0)) == 1, "a shown tip is counted")
+	b["left"] = 0
+	b["cool"] = 0
+	_run(f, 5)
+	check(b["id"] != "super" or b["left"] == 0, "a tip is not repeated in the same match")
+	f.free()
+	Settings.tips_seen = {}
+	Settings.tips_enabled = false
+	f = _new_fight("ulises", "emilia")
+	f.coach.persist = false
+	_start(f)
+	_run(f, 60)
+	check(f.coach.boxes[0]["left"] == 0, "no tips when HELP TIPS is off")
+	f.free()
+	Settings.tips_seen = seen_before
 
 
 func _test_demo_match() -> void:

@@ -245,7 +245,7 @@ func _draw() -> void:
 	UI.text(self, Vector2(120, 104), player_r.def.display, 22, Color(1, 0.95, 0.5),
 		HORIZONTAL_ALIGNMENT_CENTER, 6, Color(0.1, 0.05, 0.2))
 	UI.text(self, Vector2(120, 126), "Difficulty: %s" % _level_name(), 11, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
-	UI.text(self, Vector2(120, 146), "Continues: %d" % GameState.arcade_continues, 11, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	UI.text(self, Vector2(120, 146), ("Continues: as many as you like" if Settings.easy_mode else "Continues: %d" % GameState.arcade_continues), 11, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 	if climb_t < 1.0:
 		UI.text(self, Vector2(320, 344), "CLIMBING...", 12, Color(1, 0.9, 0.4))
 	else:

@@ -425,14 +425,21 @@ func _menu(o: Node2D) -> void:
 	var idx: int = menu["idx"]
 	var title := str(menu["title"])
 	var y := 120.0
-	if title != "":
+	var spacing := 28
+	# The options sub-menu has more rows than the rest: a higher heading and
+	# tighter rows.
+	if title == "OPTIONS":
+		UI.title(o, Vector2(320, 66), title, 30)
+		y = 104.0
+		spacing = 25
+	elif title != "":
 		UI.title(o, Vector2(320, 92), title, 34)
 	else:
 		y = 222.0
-	UI.menu(o, items, idx, Vector2(320, y), 16, 28)
+	UI.menu(o, items, idx, Vector2(320, y), 16, spacing)
 	# Options sub-menu: draw the value next to each row.
 	if title == "OPTIONS":
-		_draw_options_values(o, idx, y)
+		_draw_options_values(o, idx, y, spacing)
 	elif fight.paused:
 		for i in 2:
 			var d := fight.fighters[i].def
@@ -446,10 +453,12 @@ func _menu(o: Node2D) -> void:
 
 ## Value column for the in-fight options sub-menu. Rows line up with UI.menu's
 ## 16px text at 28px spacing starting at y.
-func _draw_options_values(o: Node2D, idx: int, y: float) -> void:
+func _draw_options_values(o: Node2D, idx: int, y: float, spacing := 28) -> void:
 	var stages := ["RANDOM", "FIELD", "LIBRARY", "ROOFTOP", "DOJO", "BEACH", "SNOW"]
 	var stage_names := ["", "field", "library", "rooftop", "dojo", "beach", "snow"]
 	var values := [
+		"ON" if Settings.easy_mode else "OFF",
+		"ON" if Settings.tips_enabled else "OFF",
 		"%.0f%%" % (Settings.sfx_volume * 100.0),
 		"%.0f%%" % (Settings.voice_volume * 100.0),
 		"%.0f%%" % (Settings.music_volume * 100.0),
@@ -461,8 +470,8 @@ func _draw_options_values(o: Node2D, idx: int, y: float) -> void:
 	for i in values.size():
 		var sel := i == idx
 		var col := Color(1, 0.95, 0.4) if sel else Color(0.8, 0.8, 0.9)
-		UI.text(o, Vector2(420, y + i * 28), values[i], 16, col, HORIZONTAL_ALIGNMENT_LEFT, 4, Color(0.05, 0.03, 0.1))
-	UI.text(o, Vector2(320, 348), "LEFT / RIGHT: change     H: back", 11, Color(0.8, 0.8, 0.9))
+		UI.text(o, Vector2(440, y + i * spacing), values[i], 16, col, HORIZONTAL_ALIGNMENT_LEFT, 4, Color(0.05, 0.03, 0.1))
+	UI.text(o, Vector2(320, 348), "LEFT / RIGHT: change     H: back", 13, Color(0.8, 0.8, 0.9))
 
 
 func _mask_text(m: int) -> String:

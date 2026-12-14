@@ -20,6 +20,19 @@ var timer_enabled := true
 ## "" = random stage each match, otherwise a key of Stage.KINDS.
 var stage := ""
 
+## Easy Fighting, the "Easy Driving" of PJ-Racing: on by default. Human
+## fighters get a forgiving input assist (see `Fighter._easy_assist`), the CPU
+## ladder tops out at NORMAL and the arcade never runs out of continues.
+var easy_mode := true
+## In-fight coach tips (`Coach`), and how many times each one has been shown,
+## so a tip a kid has already seen a few times stops appearing.
+var tips_enabled := true
+var tips_seen := {}
+
+## The fighter each player picked last time, by id, so fighter select opens
+## on your own kid instead of making you scroll to them every time.
+var last_chars: Array = ["", ""]
+
 
 func _ready() -> void:
 	load_settings()
@@ -33,6 +46,10 @@ func save_settings() -> void:
 	cfg.set_value("match", "rounds_to_win", rounds_to_win)
 	cfg.set_value("match", "timer", timer_enabled)
 	cfg.set_value("match", "stage", stage)
+	cfg.set_value("select", "last_chars", last_chars)
+	cfg.set_value("assist", "easy", easy_mode)
+	cfg.set_value("assist", "tips", tips_enabled)
+	cfg.set_value("assist", "tips_seen", tips_seen)
 	cfg.save(SAVE_PATH)
 
 
@@ -48,6 +65,14 @@ func load_settings() -> void:
 		rounds_to_win = clampi(int(cfg.get_value("match", "rounds_to_win", rounds_to_win)), 1, 3)
 		timer_enabled = bool(cfg.get_value("match", "timer", timer_enabled))
 		stage = str(cfg.get_value("match", "stage", stage))
+	easy_mode = bool(cfg.get_value("assist", "easy", easy_mode))
+	tips_enabled = bool(cfg.get_value("assist", "tips", tips_enabled))
+	var seen = cfg.get_value("assist", "tips_seen", tips_seen)
+	if seen is Dictionary:
+		tips_seen = seen
+	var lc = cfg.get_value("select", "last_chars", last_chars)
+	if lc is Array and (lc as Array).size() == 2:
+		last_chars = [str(lc[0]), str(lc[1])]
 
 
 ## Linear 0.0-1.0 to dB. 0.0 mutes: linear_to_db of a tiny positive value,
