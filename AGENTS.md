@@ -447,6 +447,34 @@ so existing moves keep working untouched:
   during hit resolution, which runs *after* fighters step, so `Fight` calls
   `Fighter.freeze_visual()` from the hitstop branch to make those frames visible.
 
+## Easy Fighting and the coach
+
+- **`Settings.easy_mode` (default on) is an input transform, not a rule
+  change.** `Fighter.poll_input` runs `_easy_assist(mask)` for
+  `is_easy()` fighters (a human input source with the setting on) and only adds
+  or swaps bits: auto-guard ORs in `_back()` while `_threatened()` and the
+  player holds no forward/attack/up (rolled once per threat at
+  `easy_guard_p`, 0.7); a fresh L+H with a full bar and no direction ORs in
+  `_back()`, so `_try_special` resolves `hyper`; a fresh L into a connected
+  light at `chain >= 2` becomes H for the whole press (`_mash_swap`, or the
+  still-held L pairs with it into an L+H special). Everything downstream is the
+  same code the CPU runs, so `CpuInput` and `--balance` are unaffected.
+  It also softens the arcade (`GameState.arcade_level` starts a step lower) and
+  skips the continue decrement in `Fight._menu_action`.
+- **`tests/sim_test.gd:_ready` turns easy mode and tips off** before anything
+  else: every older check is about the raw rules. `_test_easy_mode` and
+  `_test_coach` switch them on locally.
+- **`Coach` (`scripts/fight/coach.gd`) lives on the HUD layer** and its rules
+  run in `update()`, called from `Fight._physics_process` (testable); fade and
+  pop are in `_process`. `tip(i, id, text, max, force)` is the one entry point:
+  lifetime counts live in `Settings.tips_seen` (counted once per match even
+  with two players), `force` lets an urgent tip replace a non-urgent one, and
+  `persist = false` keeps a test from writing `settings.cfg`. Button names come
+  from `Controls.button_label(dev, action)`: the key on a keyboard, L/H on a pad.
+- **Stage depth haze:** each `_draw_<stage>` calls `_haze(floor_y)` just before
+  its `layer(1.0)` floor. `Stage.HAZE` holds the colour, and its alpha is a
+  per-stage strength. A new stage should call it too.
+
 ## The input map (only two attack buttons — keep it that way)
 
 | Mechanic | Input | Notes |

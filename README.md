@@ -32,15 +32,44 @@ below), and **FIGHT WITH FRIENDS** is a local 2-player match. Under them, a
 row of small buttons: HOW TO PLAY, OPTIONS, PADS (controller setup) and QUIT.
 Fighter select opens on the fighter each player picked last time.
 
+## Easy Fighting and the coach
+
+Like PJ-Racing's Easy Driving, **Easy Fighting is on by default** (OPTIONS →
+EASY FIGHTING). It only helps human players; the computer plays by the normal
+rules.
+
+- **Auto-block:** stand still (no forward, no attack) while the other kid swings
+  or fires something, and you block most of the time on your own. Holding away
+  still blocks every time.
+- **One-button super:** with a full bar, plain **L + H** is your super. No
+  direction needed. (UP + L + H still picks the second super.)
+- **Mash combo:** keep pressing **L** after two hits connect, and the third one
+  becomes the launcher, so L, L, L plays as L, L, H.
+- The arcade climb is gentler (VERY EASY up to NORMAL, and the boss is NORMAL),
+  and you can **continue as many times as you like**. A new VS CPU match starts
+  on EASY.
+
+**Help tips** (OPTIONS → HELP TIPS, also on by default): a small box above your
+meter pops up at the right moment with *your* buttons. It tells you how to
+attack, that your super is ready, how to block after a few hits, how to hit a
+jumper, how to bounce up after a knockdown and how to throw a special. Each
+tip stops appearing after you have seen it a couple of times. With two
+players, each kid gets their own box.
+
+The stages also got a **depth haze**: everything behind the floor is washed
+toward the stage's own sky colour, so the crowd and the scenery sit back and
+the two fighters are the clearest thing on screen.
+
 ## Arcade
 
 Pick one fighter, then beat every other fighter on the roster in turn, Mortal
 Kombat style. Each bout is **first to two rounds**, the CPU gets tougher as you
-climb (EASY → NORMAL → HARD), and the tower screen shows who is left: one block
+climb (EASY → NORMAL → HARD; one step gentler with Easy Fighting on), and the tower screen shows who is left: one block
 per opponent going up, each with that kid's face on it. Beaten kids stay up
 there, KO'd under a gold strike, and a faceless `???` block waits at the top.
 Win and your fighter **hops up the tower** to the next block; lose and you get
-**three continues** to retry the same opponent before the run is over. There is
+**three continues** to retry the same opponent before the run is over (as many
+as you like with Easy Fighting on). There is
 no giving up once a run is going — press **L / START** to fight the next
 contender.
 
@@ -159,7 +188,7 @@ cd PJsClash
 **Start** pauses at any point in a match (intro, fight, or KO). The pause menu has:
 
 - **RESUME** — back to the fight (H also resumes).
-- **OPTIONS** — volumes (SFX / voices / music), rounds to win (1-3), timer on/off, and stage select. Changes save immediately and apply to the next match.
+- **OPTIONS** — Easy Fighting and help tips on/off, volumes (SFX / voices / music), rounds to win (1-3), timer on/off, and stage select. Changes save immediately and apply to the next match.
 - **REMATCH** — restart the match from round 1.
 - **CHARACTER SELECT** — back to character select (VS Player / Arcade).
 - **QUIT TO TITLE** — back to the title screen.
@@ -328,6 +357,17 @@ is specific to it — a nose, a unibrow, a snaggletooth. The shared face already
 handles blinking, X eyes on a knockout and the squint on an attack.
 
 ## Changelog
+
+### Easy Fighting, a coach, and stages that sit back
+
+Two more pieces taken from PJ-Racing, both on by default. **Easy Fighting**
+guards for a player who stands still, makes plain L + H the super when the bar
+is full, turns a mashed third L into the launcher, eases the arcade climb and
+never runs out of continues. The **coach** pops a short tip above your meter at
+the moment it helps, using your own keys or buttons, and goes quiet once you
+know it. Both switch off in OPTIONS. Behind the fighters, every stage now has
+a haze in its own sky colour, so the stadium crowd no longer competes with the
+kids in front of it.
 
 ### A title screen made for kids
 
