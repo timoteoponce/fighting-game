@@ -35,12 +35,27 @@ const HAZE := {
 	"field": Color("4a2a6a", 1.0), "library": Color("2a1f44", 0.9), "rooftop": Color("1c1a34", 0.9),
 	"dojo": Color("6a3a24", 0.35), "beach": Color("f0a878", 0.8), "snow": Color("c8d2ea", 0.8),
 }
+## The spectators: a row of small kids at the back of every stage (the
+## stadium uses its stands instead) who bob along, cheer on a big hit and
+## jump with their arms up on a super or a K.O. `excite` (0-1.5) is the mood:
+## `cheer()` raises it and it settles back on its own. Each stage dresses its
+## crowd in its own clothes.
+const SPECTATORS := {
+	"library": [Color("7b3fd1"), Color("2f6fe0"), Color("c0392b"), Color("27ae60"), Color("8e44ad")],
+	"rooftop": [Color("3a3456"), Color("5a4a7a"), Color("2a5a7a"), Color("6a3a5a")],
+	"dojo": [Color("e6e0d2"), Color("e6e0d2"), Color("d8d0c0"), Color("2a2a38")],
+	"beach": [Color("ff6fb5"), Color("ffd23f"), Color("1fb8c4"), Color("ff8a1f"), Color("8ee03a")],
+	"snow": [Color("e8322e"), Color("2f6fe0"), Color("2fae4a"), Color("ffd23f"), Color("7b3fd1")],
+}
+const SKINS := [Color("f2c29b"), Color("d9a07a"), Color("a8714f"), Color("f5d0b0"), Color("7a4a30")]
+var excite := 0.0
 const HAZE_TOP := 0.18
 const HAZE_FLOOR := 0.42
 
 
 func _process(delta: float) -> void:
 	t += delta
+	excite = move_toward(excite, 0.0, delta * 0.45)
 	queue_redraw()
 
 
@@ -177,7 +192,8 @@ func _stands(r: Rect2, depth: float, rows: int) -> void:
 		for i in n:
 			var x := r.position.x + i * head * 2.6 + fmod(row * 3.7, head * 2.0)
 			var col: Color = CROWD[(i * 7 + row * 3) % CROWD.size()].darkened(0.55 - depth * 0.3)
-			var jump := maxf(0.0, sin(t * 6.0 + i * 0.7 + row)) * 1.5
+			# The stands jump with the mood, like the spectators elsewhere.
+			var jump := maxf(0.0, sin(t * (6.0 + excite * 4.0) + i * 0.7 + row)) * (1.5 + excite * 4.0)
 			draw_rect(Rect2(x - head * 0.8, y + head * 0.8 - jump, head * 1.6, head * 1.6), col)
 			draw_circle(Vector2(x, y - jump), head * 0.75, Color(0.95, 0.8, 0.65).darkened(0.55 - depth * 0.3), true, -1.0, true)
 	# Camera flashes and flags.
@@ -600,11 +616,59 @@ func _draw_snow() -> void:
 ## colour, thicker near the floor (the busiest band, right behind the bodies)
 ## and thinner up in the sky. Drawn in floor space, just before the floor.
 func _haze(floor_y: float) -> void:
+	_spectators(floor_y)
 	layer(1.0)
 	var col: Color = HAZE.get(kind, Color("4a2a6a", 1.0))
 	var top := Color(col, HAZE_TOP * col.a)
 	UI.gradient_rect(self, Rect2(-400, -600, 1800, 600.0 + floor_y - 140.0), top, top)
 	UI.gradient_rect(self, Rect2(-400, floor_y - 140.0, 1800, 140.0), top, Color(col, HAZE_FLOOR * col.a))
+
+
+## Raises the crowd's mood: a heavy hit is ~0.3, a super 0.8, a K.O. 1.5.
+func cheer(amount: float) -> void:
+	excite = minf(1.5, excite + amount)
+
+
+## The row of spectator kids standing along the back of the floor. Drawn on a
+## slightly slower parallax than the fighters (they are further away) and
+## before the haze, so they sit back with the rest of the scenery.
+func _spectators(floor_y: float) -> void:
+	if not SPECTATORS.has(kind):
+		return
+	# Horizontal parallax of 0.85 (they are a little further away), but pinned
+	# vertically to the floor so a high camera never lifts them off it.
+	draw_set_transform(Vector2((cam_x - Fight.STAGE_W * 0.5) * 0.15, 0.0))
+	var cols: Array = SPECTATORS[kind]
+	var arms_up := excite > 0.35
+	for i in 18:
+		var x := -260.0 + i * 82.0 + float((i * 37) % 30)
+		var s := 0.85 + float((i * 13) % 5) * 0.06
+		var hop := absf(sin(t * (2.2 + excite * 5.0) + i * 1.7)) * (1.0 + excite * 7.0)
+		var base := Vector2(x, floor_y + 4.0 - hop)
+		var body: Color = cols[i % cols.size()]
+		var skin: Color = SKINS[(i * 3) % SKINS.size()]
+		var ink := Color(0.06, 0.04, 0.09)
+		# Arms: down and swinging when calm, straight up when the crowd goes wild.
+		for side: float in [-1.0, 1.0]:
+			var sh := base + Vector2(side * 6.0 * s, -20.0 * s)
+			var hand := sh + (Vector2(side * 4.0, -12.0) if arms_up else Vector2(side * 3.0, 9.0 + sin(t * 3.0 + i) * 1.5)) * s
+			draw_line(sh, hand, ink, 4.2 * s, true)
+			draw_line(sh, hand, body.darkened(0.15), 2.4 * s, true)
+		var torso := Rect2(base + Vector2(-7.0, -24.0) * s, Vector2(14.0, 18.0) * s)
+		draw_rect(torso.grow(1.2), ink)
+		draw_rect(torso, body)
+		draw_rect(Rect2(base + Vector2(-6.0, -6.0) * s, Vector2(12.0, 6.0) * s), body.darkened(0.45))
+		var head := base + Vector2(0, -31.0) * s
+		draw_circle(head, 7.2 * s, ink, true, -1.0, true)
+		draw_circle(head, 6.0 * s, skin, true, -1.0, true)
+		var hair: Color = [Color("2b1a12"), Color("8a5a32"), Color("3a2a10"), Color("c9a227")][i % 4]
+		draw_colored_polygon(PackedVector2Array([head + Vector2(-6.2, -0.5) * s, head + Vector2(-5.0, -5.5) * s,
+			head + Vector2(0, -7.2) * s, head + Vector2(5.0, -5.5) * s, head + Vector2(6.2, -0.5) * s, head + Vector2(0, -3.5) * s]), hair)
+		if kind == "snow":
+			draw_rect(Rect2(head + Vector2(-6.0, 4.0) * s, Vector2(12.0, 3.0) * s), body.lightened(0.3))
+		# A cheering kid's open mouth.
+		if arms_up:
+			draw_circle(head + Vector2(0, 2.4) * s, 1.4 * s, ink, true, -1.0, true)
 
 
 func _draw_vignette() -> void:

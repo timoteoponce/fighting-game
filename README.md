@@ -28,10 +28,41 @@ Everyone has **two supers** — see "Two supers, one meter bar" below.
 
 The title screen has three big buttons: **FIGHT!** is the single-player
 Arcade (a tower through the whole roster with a secret boss at the top — see
-below), **DRESS UP** is the closet, and **FIGHT WITH FRIENDS** is a local
-2-player match. Under them, a
+below), **DRESS UP** is the closet, and **FIGHT WITH FRIENDS** is for two
+to four players on one screen. Under them, a
 row of small buttons: HOW TO PLAY, OPTIONS, PADS (controller setup) and QUIT.
-Fighter select opens on the fighter each player picked last time.
+Fighter select is a row of portrait tiles, with a coloured 1P/2P cursor
+frame on each player's pick and the big fighter beside it. It opens on the
+fighter each player picked last time.
+
+Every match opens with a **VS screen**: the two fighters slide in, VS slams
+down and the stage is announced (any button skips it). Every match ends on a
+**winner screen**: the winner posing with their win quote, the loser's
+knocked-out face, the biggest combo, supers and perfect rounds, and any
+stickers the match earned.
+
+## Fight with friends
+
+Everyone presses L on their own controller (pads, or either half of the
+keyboard) to join, from two to four players. Each player picks a fighter
+with LEFT / RIGHT and presses L when ready. Then choose:
+
+- **PARTY CUP:** everyone fights everyone once, in one-round bouts (two
+  players fight three times and swap sides). A win is 3 points, a loss 1, a
+  draw 1 each, and a perfect round earns a bonus point. The scores show
+  between fights, and the cup ends on a **podium** with the top three, confetti
+  and a PARTY CHAMP sticker.
+- **QUICK MATCH** (two players): one normal match, then REMATCH, NEW FIGHTERS
+  or TITLE.
+
+## Stickers
+
+The family **sticker book** (DRESS UP → STICKER BOOK) fills up as you play.
+There are stickers for a first win, beating each fighter (and one secret),
+a 5-hit combo, a super, a MAX super, finishing with a super, a perfect round,
+winning with Easy Fighting off, dressing up, clearing the tower and winning a
+party cup. Only human players earn them. New stickers wobble in on the winner
+screen, and a pulsing **NEW!** sits on DRESS UP until you look at the book.
 
 ## Dress up
 
@@ -76,7 +107,10 @@ players, each kid gets their own box.
 
 The stages also got a **depth haze**: everything behind the floor is washed
 toward the stage's own sky colour, so the crowd and the scenery sit back and
-the two fighters are the clearest thing on screen.
+the two fighters are the clearest thing on screen. Every stage also has an
+audience: a row of kids along the back (students in the library and the
+dojo, beachgoers, kids in winter coats) and the stadium stands. They bob
+along, cheer on a big hit, and jump with their arms up on a super or a K.O.
 
 ## Arcade
 
@@ -85,9 +119,10 @@ Kombat style. Each bout is **first to two rounds**, the CPU gets tougher as you
 climb (EASY → NORMAL → HARD; one step gentler with Easy Fighting on), and the tower screen shows who is left: one block
 per opponent going up, each with that kid's face on it. Beaten kids stay up
 there, KO'd under a gold strike, and a faceless `???` block waits at the top.
-Win and your fighter **hops up the tower** to the next block; lose and you get
-**three continues** to retry the same opponent before the run is over (as many
-as you like with Easy Fighting on). There is
+Win and your fighter **hops up the tower** to the next block. Lose and a
+**CONTINUE? 9… 8… 7…** countdown starts: L or START fights the same opponent
+again, H hurries the count, and reaching zero is GAME OVER. You get **three
+continues** (as many as you like with Easy Fighting on). There is
 no giving up once a run is going — press **L / START** to fight the next
 contender.
 
@@ -375,6 +410,17 @@ is specific to it — a nose, a unibrow, a snaggletooth. The shared face already
 handles blinking, X eyes on a knockout and the squint on an attack.
 
 ## Changelog
+
+### Fight with friends, stickers, and arcade-style screens
+
+Two more phases. **FIGHT WITH FRIENDS** is now a 2-4 player lobby leading to
+a **party cup** (round robin, standings, podium) or a quick match. A family
+**sticker book** fills up from what you do in a match. Every fight now goes
+**VS screen → fight → winner screen**, with the win quote, stats and new
+stickers. An arcade loss gets a **continue countdown**, fighter select is a
+**portrait grid** with player cursors, and every stage has an **audience**
+that cheers the big moments. All of it is original: it borrows how classic
+arcade fighters frame a match, not their art.
 
 ### Dress up: a closet for every fighter
 

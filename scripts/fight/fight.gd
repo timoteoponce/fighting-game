@@ -372,12 +372,14 @@ func _update_phase() -> void:
 func _end_round(text: String) -> void:
 	phase = "ko"
 	phase_t = 0
+	stage.cheer(1.5)
 	_banner(text)
 	for f in fighters:
 		f.input_enabled = false
 
 
 func on_hyper(f: Fighter, m: MoveData) -> void:
+	stage.cheer(0.8)
 	match_stats[f.index]["supers"] += 1
 	if f.hyper_cost(m) >= int(Fighter.EX_COST):
 		match_stats[f.index]["max"] += 1
@@ -520,6 +522,7 @@ func _apply_hit(a: Fighter, d: Fighter, m: MoveData, point: Vector2, p: Projecti
 	stats[key] = int(stats.get(key, 0)) + hp - d.health
 	var blocked := res == "block"
 	if not blocked:
+		stage.cheer(0.1 + 0.1 * m.level + 0.04 * d.combo)
 		match_stats[a.index]["combo"] = maxi(int(match_stats[a.index]["combo"]), d.combo)
 		if d.health == 0 and m.level == 3:
 			match_stats[a.index]["super_finish"] = true

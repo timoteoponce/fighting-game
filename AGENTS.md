@@ -43,7 +43,7 @@ godot --path . -- --screen=select                               # jump straight 
 - **Args after `--` are read by the game** (`OS.get_cmdline_user_args()`, `scripts/main.gd:12`).
   Engine flags like `--windowed` / `--fullscreen` must go **before** the `--` or they are ignored.
 - Full flag set: `--demo --test --balance --chars=a,b --stage=library --screen=NAME
-  --full-meter`. Screens: `splash title select arcade fight setup howto options closet`
+  --full-meter`. Screens: `splash title select arcade fight setup howto options closet vs results party stickers`
   (plus the dev-only `icon`, which re-renders the launcher PNG — see `tools/make_icon.gd`).
   The player-facing list is the README's "For developers" section. Cold boot is
   `splash`. `--demo` and any `--screen=` skip the logo slam; coming back from a
@@ -98,6 +98,27 @@ bite you.
   `scripts/main.gd:_switch` (`Fight.new()`, `TitleScreen.new()`, `ArcadeScreen.new()`, ...).
   Don't go looking for `.tscn` files; to add a screen, add a `match` branch in `_switch` and
   call `GameState.goto("name")` (which is `call_deferred`, so it lands after the current frame).
+- **A match is VS → fight → results, and `GameState.begin_match()` is the
+  only way in.** It picks the stage up front (`match_stage`: Settings, then the
+  `--stage` flag, then random) and goes to `"vs"` (`VsScreen`), which goes to
+  `"fight"`. `Fight` uses `match_stage` once and clears it. At `phase == "over"`
+  frame 200, `Fight` writes `GameState.last_match` (`chars`, `winner`,
+  `stats` = `Fight.match_stats`, `mode`) and goes to `"results"`
+  (`ResultsScreen`). The demo is the only mode that keeps the old in-fight
+  over menu. The results screen routes by mode: an arcade win climbs, an arcade
+  loss runs the continue countdown (`continue_run()` decrements unless easy),
+  vs offers REMATCH / NEW FIGHTERS / TITLE, and party calls
+  `GameState.party_record(win)`.
+- **The party cup is `GameState` state too** (`party_players`, `party_bouts`,
+  `party_index`, `party_points`, `party_wins`, `party_stage`).
+  `PartyScreen` (`"party"`) draws whichever page `party_stage` names: lobby,
+  standings or podium. `party_setup_bout()` sets `mode = "party"`, `chars`
+  and `devices`. `Fight` treats `"party"` like `"vs"` (two `PlayerInput`s)
+  with `rounds_to_win = 1`.
+- **Stickers live on `Closet`** (`stickers`, `new_stickers`, `sticker_catalog()`;
+  the `beat_<id>` stickers come from the roster). `award_for_match(last)` is the
+  one rule set, and it counts only human players. `StickerBook.draw_sticker` is
+  the shared drawer.
 - **The arcade run is `GameState` state, not a screen variable.** `mode == "arcade"` makes
   `Fight` hand P1 a `PlayerInput` and the opponent a `CpuInput`, force first-to-two rounds and
   take the opponent's level from `GameState.arcade_level()`. `start_arcade(id)` derives the
@@ -495,7 +516,11 @@ so existing moves keep working untouched:
   `persist = false` keeps a test from writing `settings.cfg`. Button names come
   from `Controls.button_label(dev, action)`: the key on a keyboard, L/H on a pad.
 - **Stage depth haze:** each `_draw_<stage>` calls `_haze(floor_y)` just before
-  its `layer(1.0)` floor. `Stage.HAZE` holds the colour, and its alpha is a
+  its `layer(1.0)` floor. `_haze` first draws the stage's spectator row
+  (`Stage.SPECTATORS`, `_spectators`, a horizontal parallax of 0.85, pinned vertically to the floor), so the audience is
+  hazed with the scenery. `Stage.excite` is the crowd's mood: `Fight` calls
+  `stage.cheer()` on clean hits, supers and K.O.s, and it decays in `_process`.
+  The field stage has no row and its `_stands` jump with `excite` instead. `Stage.HAZE` holds the colour, and its alpha is a
   per-stage strength. A new stage should call it too.
 
 ## The input map (only two attack buttons — keep it that way)
@@ -593,6 +618,10 @@ input did nothing. Move the opponent out of range before scripting another super
 
 ## Testing quirks
 
+- **Navigation is muted for the whole test run** (`sim_test.gd:_ready`
+  disconnects `GameState.screen_requested`), because a finished match now
+  calls `GameState.goto("results")` and there is no Main to swap screens. The
+  same block empties the closet and the sticker book and turns `persist` off.
 - No framework, no test discovery, no name filter: `tests/sim_test.gd` runs every check from
   `_ready()`. To focus on one area, comment out the other calls there.
 - A hyper freezes the world for `Fight.HYPER_FREEZE` frames before the move's `sf` advances,

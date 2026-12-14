@@ -20,6 +20,15 @@ var tower: Array[FighterRenderer] = []
 const TOWER_X := 490.0
 const TOWER_W := 120.0
 const TOWER_BASE := 345.0
+## The portrait grid, arcade-fighter style: one square tile per fighter with a
+## live head-and-shoulders portrait in it (the HUD lifebar recipe), and a
+## coloured cursor frame per player over the one they are on.
+const TILE := 50.0
+const TILE_GAP := 6.0
+const TILE_Y := 300.0
+const P_COLORS := [Color("3d8bff"), Color("ff4a3d")]
+var tiles: Array[FighterRenderer] = []
+var cursors: Node2D
 
 
 func _ready() -> void:
@@ -30,17 +39,71 @@ func _ready() -> void:
 			slots[i]["char"] = at
 	for i in 2:
 		var r := FighterRenderer.new()
-		r.base_scale = 1.35
+		r.base_scale = 1.5
 		r.facing = 1 if i == 0 else -1
-		r.position = Vector2(245 if i == 0 else 395, 305)
+		r.position = Vector2(150 if i == 0 else 490, 330)
 		add_child(r)
 		chibis.append(r)
+	_build_tiles()
 	if _arcade():
 		_build_tower()
 	_refresh_chibis()
 	# The phone is already holding a controller. Waiting for "press L to join"
 	# made the arrows do nothing, which is the whole screen.
 	_ensure_touch_player()
+
+
+func tile_center(i: int) -> Vector2:
+	var n := GameState.CHARACTERS.size()
+	return Vector2(320.0 + (i - (n - 1) * 0.5) * (TILE + TILE_GAP), TILE_Y)
+
+
+func _build_tiles() -> void:
+	var h := TILE * 0.5
+	for i in GameState.CHARACTERS.size():
+		var clip := Node2D.new()
+		clip.position = tile_center(i)
+		clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		clip.draw.connect(func() -> void:
+			clip.draw_rect(Rect2(-h, -h, TILE, TILE), Color("2a1f4a"))
+			clip.draw_rect(Rect2(-h, -h, TILE, TILE * 0.5), Color("4a3a7a")))
+		add_child(clip)
+		var r := FighterRenderer.new()
+		r.head_only = true
+		r.setup(GameState.make_character(GameState.CHARACTERS[i]))
+		r.base_scale = 0.95
+		r.facing = 1
+		r.position = Vector2(-4, 44)
+		clip.add_child(r)
+		tiles.append(r)
+	# The cursor frames draw over the tiles, so they get their own node.
+	cursors = Node2D.new()
+	cursors.draw.connect(_draw_cursors)
+	add_child(cursors)
+
+
+## A frame per player on the tile they are pointing at, in their colour,
+## with a "1P" / "2P" tag (CPU when it is the computer's pick). Two players on
+## one tile take turns on top, so both stay visible.
+func _draw_cursors() -> void:
+	var h := TILE * 0.5
+	for i in tiles.size():
+		cursors.draw_rect(Rect2(tile_center(i) - Vector2(h, h), Vector2(TILE, TILE)), Color(0.05, 0.03, 0.1), false, 2.0)
+	var order := [0, 1] if int(t * 4.0) % 2 == 0 else [1, 0]
+	for i: int in order:
+		if i == 1 and _arcade():
+			continue
+		var s: Dictionary = slots[i]
+		if s["dev"] == Controls.NONE and not (_cpu() and i == 1):
+			continue
+		var c := tile_center(int(s["char"]))
+		var col: Color = P_COLORS[i]
+		var grow := 3.0 + (0.0 if s["ready"] else sin(t * 8.0) * 1.0)
+		cursors.draw_rect(Rect2(c - Vector2(h, h), Vector2(TILE, TILE)).grow(grow), col, false, 3.0)
+		var tag := ("%dP" % (i + 1)) if not (_cpu() and i == 1) else "CPU"
+		var ty := c.y - h - 12.0 if i == 0 else c.y + h + 12.0
+		cursors.draw_rect(Rect2(c.x - 14.0, ty - 7.0, 28.0, 14.0), col)
+		UI.text(cursors, Vector2(c.x, ty + 5.0), tag, 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 3, Color(0.05, 0.03, 0.1))
 
 
 func _cpu() -> bool:
@@ -55,7 +118,7 @@ func _refresh_chibis() -> void:
 	for i in 2:
 		var id: String = GameState.CHARACTERS[slots[i]["char"]]
 		chibis[i].setup(GameState.make_character(id), i == 1 and slots[0]["char"] == slots[1]["char"])
-		chibis[i].base_scale = 1.35 * chibis[i].def.size
+		chibis[i].base_scale = 1.5 * chibis[i].def.size
 	# Arcade is a solo run: hide the opponent chibi, so the right side is the
 	# ladder rather than a fighter the player never picked.
 	chibis[1].visible = not _arcade()
@@ -80,6 +143,13 @@ func _process(delta: float) -> void:
 		r.prop = r.def.win_prop if ready else ""
 		r.expr = "happy" if ready else "normal"
 		r.update_pose(r.def.pose("intro" if ready else "idle", {"lean": 6 + sin(t * 3.0 + i) * 2.0}), 0.15)
+	for k in tiles.size():
+		var tr := tiles[k]
+		tr.t = t * 60.0
+		var on: bool = slots[0]["char"] == k or (not _arcade() and slots[1]["char"] == k)
+		tr.expr = "happy" if on else "normal"
+		tr.update_pose(tr.def.pose("idle"), 1.0)
+	cursors.queue_redraw()
 	# The arcade ladder preview: same idle pose, kept fresh per frame.
 	for r in tower:
 		r.t = t * 60.0
@@ -285,11 +355,14 @@ func _draw() -> void:
 	UI.gradient_rect(self, Rect2(0, 0, 320, 360), Color("12306e"), Color("3b7be0"))
 	UI.gradient_rect(self, Rect2(320, 0, 320, 360), Color("3a1261"), Color("a45be0"))
 	draw_colored_polygon(PackedVector2Array([Vector2(300, 0), Vector2(340, 0), Vector2(340, 360), Vector2(300, 360)]), Color(0, 0, 0, 0.25))
-	UI.text(self, Vector2(320, 30), "SELECT YOUR FIGHTER", 24, Color(1, 0.9, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 8, Color(0.5, 0.05, 0.2))
-	if _arcade():
-		UI.text(self, Vector2(320, 200), "ARCADE", 40, Color(1, 0.85, 0.2), HORIZONTAL_ALIGNMENT_CENTER, 10, Color(0.6, 0.05, 0.2))
-	else:
-		UI.text(self, Vector2(320, 200), "VS", 40, Color(1, 0.85, 0.2), HORIZONTAL_ALIGNMENT_CENTER, 10, Color(0.6, 0.05, 0.2))
+	UI.title(self, Vector2(320, 32), "SELECT YOUR FIGHTER", 24, Color(1, 0.9, 0.3))
+	# A spotlight on the floor under each big fighter.
+	for i in 2:
+		if i == 1 and _arcade():
+			continue
+		var x := 150.0 if i == 0 else 490.0
+		draw_colored_polygon(FighterRenderer.ellipse_pts(Vector2(x, 332), 70, 10), Color(0, 0, 0, 0.22))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 20, 0), Vector2(x + 20, 0), Vector2(x + 80, 332), Vector2(x - 80, 332)]), Color(1, 1, 0.85, 0.06))
 	for i in 2:
 		_draw_slot(i)
 	if start_timer >= 0.0:
@@ -314,10 +387,6 @@ func _draw_slot(i: int) -> void:
 	var name_text: String = ("<  %s  >" % def.display) if choosing else def.display
 	UI.text(self, Vector2(cx, 90), name_text, 26, Color(1, 0.95, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 8, Color(0.1, 0.05, 0.2))
 	UI.text(self, Vector2(cx, 110), "Likes: " + def.likes, 12, Color(1, 1, 1, 0.9))
-	# With more than two fighters, say how far through the roster you are —
-	# otherwise cycling through names feels endless.
-	if GameState.CHARACTERS.size() > 2:
-		UI.text(self, Vector2(cx, 124), "%d / %d" % [int(s["char"]) + 1, GameState.CHARACTERS.size()], 11, Color(1, 1, 1, 0.55))
 	var status := ""
 	var col := Color.WHITE
 	if is_cpu:
@@ -339,15 +408,8 @@ func _draw_slot(i: int) -> void:
 		col = Color(0.5, 1, 0.5)
 	if status != "":
 		UI.text(self, Vector2(cx, 142), status, 16, col)
-	UI.text(self, Vector2(14.0 if i == 0 else 626.0, 252), "(SUPER needs a full meter)", 11, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
 	if s["dev"] != Controls.NONE and not is_cpu:
-		UI.text(self, Vector2(cx, 326), Controls.device_name(s["dev"]), 12, Color(1, 1, 1, 0.8))
-	UI.text(self, Vector2(14.0 if i == 0 else 626.0, 158), "SPECIAL MOVES", 12, Color(1, 0.8, 0.95), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
-	for j in def.specials_text.size():
-		var row: Array = def.specials_text[j]
-		var y := 172.0 + j * 15.0
-		var x := 14.0 if i == 0 else 626.0
-		UI.text(self, Vector2(x, y), "%s: %s" % [row[0], row[1]], 11, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 3)
+		UI.text(self, Vector2(cx, 344), Controls.device_name(s["dev"]), 10, Color(1, 1, 1, 0.7))
 
 
 ## The right side of the arcade select screen: the run's tower, previewed from
