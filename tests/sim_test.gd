@@ -35,6 +35,9 @@ func _ready() -> void:
 	# on (and the coach never writes settings.cfg from a test run).
 	Settings.easy_mode = false
 	Settings.tips_enabled = false
+	# Fighters are dressed from the player's closet; tests want them as shipped.
+	Closet.outfits = {}
+	Closet.persist = false
 	_test_roster()
 	_test_logo_sting()
 	_test_touch()
@@ -49,6 +52,7 @@ func _ready() -> void:
 	_test_damage_scale()
 	_test_arcade_ui()
 	_test_title()
+	_test_closet()
 	_test_arcade_tower()
 	_test_movement("ulises")
 	_test_throw("ulises")
@@ -355,8 +359,8 @@ func _test_title() -> void:
 	check(bs[s.idx]["action"] == "fight", "FIGHT! is selected when the title opens")
 	check(s.button_at((bs[1]["rect"] as Rect2).get_center()) == 1, "a click on a big button hits it")
 	check(s.button_at(Vector2(4, 4)) == -1, "a click on the background hits nothing")
-	s._move(Controls.DOWN)
-	s._move(Controls.DOWN)
+	for k in TitleScreen.BIG.size():
+		s._move(Controls.DOWN)
 	check(bs[s.idx]["row"] == 1, "DOWN past the big buttons lands on the small strip")
 	var first_small := s.idx
 	s._move(Controls.RIGHT)
@@ -371,6 +375,73 @@ func _test_title() -> void:
 	GameState.mode = saved_mode
 	for c in muted:
 		GameState.screen_requested.connect(c["callable"])
+
+
+## The dress-up closet: an outfit recolours the clothes it should (and only
+## those), the hat and nickname reach the def, the mirror match keeps the
+## fighter's own alt kit, nothing touches a hitbox, and an outfit survives a
+## save and load.
+func _test_closet() -> void:
+	print("[closet]")
+	var saved: Dictionary = Closet.outfits.duplicate(true)
+	Closet.persist = false
+	Closet.outfits = {}
+	var plain := GameState.make_character("ulises")
+	check(plain.hat == "" and plain.nickname == "", "a fighter with no outfit is undressed")
+	# Ulises' "pants" key is his bare thighs; his shorts are the pants slot.
+	check(Closet.slot_keys(plain, "pants") == ["shorts"], "Ulises' pants slot is his shorts (%s)" % str(Closet.slot_keys(plain, "pants")))
+	check(not Closet.slot_keys(plain, "shirt").has("skin"), "skin is never clothing")
+	var charlie := GameState.make_character("charlie")
+	check(not Closet.slot_keys(charlie, "shirt").has("pants"), "Charlie's shirt and shorts are separate choices")
+	var o := Closet.outfit("ulises")
+	o["shirt"] = Closet.PALETTE[0].to_html(false)
+	o["hat"] = "crown"
+	o["extra"] = "shades"
+	o["nick"] = "THE TINY TACO"
+	var d := GameState.make_character("ulises")
+	check(d.colors["shirt"].is_equal_approx(Closet.PALETTE[0]), "the shirt colour is applied")
+	check(d.colors["sleeve"].is_equal_approx(Closet.PALETTE[0]), "the sleeves come with the shirt")
+	check(d.colors["skin"].is_equal_approx(plain.colors["skin"]), "the skin is untouched")
+	check(d.hat == "crown" and d.extra == "shades" and d.nickname == "THE TINY TACO", "hat, face and name reach the fighter")
+	check(d.alt_colors["shirt"].is_equal_approx(plain.alt_colors["shirt"]), "the mirror-match kit stays the fighter's own")
+	var same := true
+	for k: String in plain.moves:
+		var a: MoveData = plain.moves[k]
+		var b: MoveData = d.moves[k]
+		same = same and a.hitbox == b.hitbox and a.damage == b.damage and a.startup == b.startup
+	check(same, "an outfit never changes a hitbox, damage or frame")
+	Closet.cycle_color("ulises", "shirt", -1)
+	check(str(Closet.outfit("ulises")["shirt"]) == "", "cycling back from the first swatch is the fighter's own colour")
+	Closet.surprise("emilia")
+	var e := Closet.outfit("emilia")
+	check(e["hat"] != "" and e["nick"] != "" and e["shirt"] != "", "SURPRISE ME dresses the whole fighter")
+	Closet.reset("emilia")
+	check(Closet.outfit("emilia") == Closet.blank(), "START OVER undresses")
+	# A save/load roundtrip, through a scratch file rather than the player's.
+	var cfg := ConfigFile.new()
+	cfg.set_value("outfits", "ulises", Closet.outfit("ulises"))
+	var path := "user://closet_test.cfg"
+	cfg.save(path)
+	var back := ConfigFile.new()
+	back.load(path)
+	check(str(back.get_value("outfits", "ulises")["hat"]) == "crown", "an outfit survives a save and load")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	# The screen itself: it opens, LEFT/RIGHT change the row, H leaves.
+	var muted: Array = GameState.screen_requested.get_connections()
+	for c in muted:
+		GameState.screen_requested.disconnect(c["callable"])
+	var sc := ClosetScreen.new()
+	add_child(sc)
+	sc.idx = ClosetScreen.ROWS.find("hat")
+	var before := str(Closet.outfit(sc._id())["hat"])
+	sc.change(1)
+	check(str(Closet.outfit(sc._id())["hat"]) != before, "RIGHT on the HAT row changes the hat")
+	check(sc.r.def.hat == str(Closet.outfit(sc._id())["hat"]), "the preview wears it at once")
+	sc.free()
+	for c in muted:
+		GameState.screen_requested.connect(c["callable"])
+	Closet.outfits = saved
+	# persist stays off: the whole run must never write the player's closet.
 
 
 ## The tower's shape: the rungs climb UP the screen to the boss, every rung

@@ -54,7 +54,10 @@ func make_character(id: String) -> CharacterDef:
 	if script == null:
 		push_warning("Unknown character '%s', falling back to %s" % [id, CHARACTERS[0]])
 		script = _registry[CHARACTERS[0]]
-	return script.new()
+	var d: CharacterDef = script.new()
+	# Dressed in the closet outfit everywhere the fighter appears.
+	Closet.apply(d)
+	return d
 
 
 func has_character(id: String) -> bool:

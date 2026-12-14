@@ -203,6 +203,9 @@ func _lifebar(o: Node2D, i: int) -> void:
 	if not fr.is_human():
 		label += "  CPU"
 	UI.text(o, Vector2(nx, y + BAR_H + 17), label, 15, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, 5, Color("15102a"), UI.arcade_font())
+	# The closet nickname, small and gold under the name plate.
+	if fr.def.nickname != "":
+		UI.text(o, Vector2(nx, y + BAR_H + 30), fr.def.nickname, 10, Color(1, 0.9, 0.45), HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, 3, Color("15102a"))
 	# Round wins.
 	for k in fight.rounds_to_win:
 		var sx := x0 + 14.0 + k * 18.0 if right else x0 + BAR_W - 14.0 - k * 18.0

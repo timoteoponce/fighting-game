@@ -60,6 +60,11 @@ var poses := {}
 var win_prop := ""
 var intro_prop := ""
 var win_quote := ""
+## The dress-up closet's choices, set by `Closet.apply` (from
+## `GameState.make_character`). Purely visual; "" means none.
+var hat := ""
+var extra := ""
+var nickname := ""
 ## Things that get knocked loose when this fighter eats a big hit. Names come
 ## from `Effects._draw_gag` ("pacifier", "bone", "tissue", "ball", "pencil",
 ## "tooth", "note"); anything else becomes a spinning star.

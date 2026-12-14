@@ -26,11 +26,29 @@ snowy park.
 
 Everyone has **two supers** — see "Two supers, one meter bar" below.
 
-The title screen has two big buttons: **FIGHT!** is the single-player
+The title screen has three big buttons: **FIGHT!** is the single-player
 Arcade (a tower through the whole roster with a secret boss at the top — see
-below), and **FIGHT WITH FRIENDS** is a local 2-player match. Under them, a
+below), **DRESS UP** is the closet, and **FIGHT WITH FRIENDS** is a local
+2-player match. Under them, a
 row of small buttons: HOW TO PLAY, OPTIONS, PADS (controller setup) and QUIT.
 Fighter select opens on the fighter each player picked last time.
+
+## Dress up
+
+**DRESS UP** on the title opens the closet. Pick a fighter, then change their
+**shirt**, **pants**, **shoes** and **stripes** to any of twelve colours (or
+back to their own), give them a **hat** (cap, crown, party hat, beanie, big
+bow, propeller, cat ears) and a **face** extra (glasses, sunglasses, star
+shades, mustache, freckles), and press L on **NAME** for a silly nickname like
+"THE TURBO TACO". **SURPRISE ME!** throws a whole random outfit on, and
+**START OVER** takes it all off. Everything saves as you change it.
+
+The outfit is that fighter's look everywhere: the title, fighter select, the
+arcade tower, the HUD portrait and the match itself. The nickname shows under
+the name on the lifebar. It is only a look, so it never changes how a fighter
+plays. In a mirror match the second copy wears the fighter's usual
+second-player colours, so the two are still told apart. The closet is saved
+to `closet.cfg` next to `settings.cfg`.
 
 ## Easy Fighting and the coach
 
@@ -357,6 +375,13 @@ is specific to it — a nose, a unibrow, a snaggletooth. The shared face already
 handles blinking, X eyes on a knockout and the squint on an attack.
 
 ## Changelog
+
+### Dress up: a closet for every fighter
+
+After PJ-Racing's garage, the title has a **DRESS UP** button. Every fighter
+can be recoloured (shirt, pants, shoes, stripes), wear one of seven hats and
+five face extras, and get a silly nickname, with SURPRISE ME! and START OVER.
+The outfit follows the fighter onto every screen and into the match.
 
 ### Easy Fighting, a coach, and stages that sit back
 

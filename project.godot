@@ -29,6 +29,7 @@ Controls="*res://autoload/controls.gd"
 GameState="*res://autoload/game_state.gd"
 Sfx="*res://autoload/sfx.gd"
 Settings="*res://autoload/settings.gd"
+Closet="*res://autoload/closet.gd"
 
 [display]
 

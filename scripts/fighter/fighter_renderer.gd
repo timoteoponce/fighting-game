@@ -473,6 +473,7 @@ func _draw_head(s: Dictionary) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-8, 2), Vector2(-3, 7.5), Vector2(3, 10.2), Vector2(0, 5), Vector2(-5, 1)]), shade(c["skin"]))
 	def.draw_face(self)
 	def.draw_hair_front(self)
+	_draw_wear()
 	in_head = false
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -959,3 +960,110 @@ func face(iris: Color, girl := false) -> void:
 				draw_line(m + Vector2(-2.1, -0.3), m + Vector2(2.1, 0.7), OUT, 1.4, true)
 			else:
 				draw_line(m + Vector2(-1.5, 0), m + Vector2(1.5, -0.2), OUT, 1.0, true)
+
+
+# --- Closet wear ------------------------------------------------------------------
+# The dress-up closet's hats and face extras (autoload/closet.gd). Drawn in head
+# space after the hair, so a hat sits over the roots and glasses sit over any
+# fringe. Head space: the skull is a circle of radius HEAD (11) centred on
+# (0, -3), the face looks toward +x and the eyes sit at (4.8, 0.9) and (10.7, 0.6).
+# Shared by every fighter, which is the point: any kid can wear any hat.
+
+func _draw_wear() -> void:
+	if def.extra != "":
+		_draw_extra(def.extra)
+	if def.hat != "":
+		_draw_hat(def.hat)
+
+
+func _draw_extra(kind: String) -> void:
+	var eyes := [Vector2(4.8, 0.9), Vector2(10.7, 0.6)]
+	match kind:
+		"glasses", "shades":
+			var lens := Color(0.08, 0.06, 0.12, 0.92) if kind == "shades" else Color(0.75, 0.9, 1.0, 0.25)
+			for i in 2:
+				var e: Vector2 = eyes[i]
+				var rx := 3.6 if i == 0 else 2.6
+				draw_colored_polygon(ellipse_pts(e, rx, 3.4), lens)
+				draw_polyline(Stage._closed(ellipse_pts(e, rx, 3.4)), OUT, 1.3, true)
+			draw_line(Vector2(8.3, 0.2), Vector2(8.2, 0.2), OUT, 1.3, true)
+			draw_line(eyes[0] + Vector2(-3.6, -0.5), Vector2(-3.0, -1.5), OUT, 1.3, true)
+			if kind == "shades":
+				draw_line(eyes[0] + Vector2(-1.5, -1.6), eyes[0] + Vector2(0.0, -2.4), Color(1, 1, 1, 0.7), 0.9, true)
+		"star_shades":
+			for i in 2:
+				var e: Vector2 = eyes[i]
+				var r := 4.4 if i == 0 else 3.2
+				var star := star_pts(e, r, r * 0.5, 5, -PI / 2.0)
+				draw_colored_polygon(star, Color("ff6fb5"))
+				draw_polyline(Stage._closed(star), OUT, 1.1, true)
+			draw_line(eyes[0] + Vector2(-4.0, -0.5), Vector2(-3.0, -1.5), OUT, 1.3, true)
+		"mustache":
+			var m := PackedVector2Array([Vector2(5.5, 6.0), Vector2(8.0, 4.6), Vector2(10.0, 5.6), Vector2(12.4, 4.4),
+				Vector2(13.2, 6.4), Vector2(10.2, 7.4), Vector2(8.2, 6.6), Vector2(6.0, 7.6)])
+			poly(m, Color("3a2416"), 1.2)
+		"freckles":
+			for p: Vector2 in [Vector2(3.4, 4.4), Vector2(5.0, 5.2), Vector2(6.2, 4.2), Vector2(9.8, 4.6), Vector2(11.2, 4.0)]:
+				draw_circle(p, 0.65, Color(0.55, 0.3, 0.18, 0.85), true, -1.0, true)
+
+
+func _draw_hat(kind: String) -> void:
+	var acc: Color = colors.get("accent", Color("e8322e"))
+	match kind:
+		"cap":
+			var dome := PackedVector2Array()
+			for i in 13:
+				var a := deg_to_rad(180.0 + 180.0 * i / 12.0)
+				dome.append(Vector2(cos(a) * 12.2, sin(a) * 10.5) + Vector2(0, -7.5))
+			poly(dome, acc, 2.0)
+			poly(PackedVector2Array([Vector2(8.0, -8.5), Vector2(21.0, -7.2), Vector2(20.0, -5.2), Vector2(9.0, -6.2)]), dk(acc), 1.8)
+			draw_circle(Vector2(0.5, -18.0), 1.6, hl(acc), true, -1.0, true)
+		"crown":
+			var gold := Color("ffd23f")
+			var c := PackedVector2Array([Vector2(-10, -11), Vector2(-11, -23), Vector2(-5.5, -17), Vector2(0, -26),
+				Vector2(5.5, -17), Vector2(11, -23), Vector2(10, -11)])
+			poly(c, gold, 2.0)
+			draw_line(Vector2(-10, -13.5), Vector2(10, -13.5), dk(gold), 1.2, true)
+			for p: Vector2 in [Vector2(-5.5, -14.5), Vector2(0, -15), Vector2(5.5, -14.5)]:
+				draw_circle(p, 1.4, Color("e8322e"), true, -1.0, true)
+		"party":
+			var cone := PackedVector2Array([Vector2(-8, -12), Vector2(2, -34), Vector2(9, -11)])
+			poly(cone, acc, 2.0)
+			for k in 3:
+				var y := -16.0 - k * 6.0
+				var w := 7.5 - k * 2.3
+				draw_line(Vector2(0.6 - w, y), Vector2(1.4 + w * 0.9, y - 1.0), Color("ffd23f"), 1.6, true)
+			ball(Vector2(2, -35), 2.6, Color("ff6fb5"))
+		"beanie":
+			var dome := PackedVector2Array()
+			for i in 13:
+				var a := deg_to_rad(180.0 + 180.0 * i / 12.0)
+				dome.append(Vector2(cos(a) * 12.4, sin(a) * 12.0) + Vector2(0, -7.0))
+			poly(dome, acc, 2.0)
+			poly(PackedVector2Array([Vector2(-12.6, -9.5), Vector2(12.6, -9.5), Vector2(12.6, -5.5), Vector2(-12.6, -5.5)]), dk(acc), 1.6)
+			for k in 4:
+				draw_line(Vector2(-9.0 + k * 6.0, -14.0), Vector2(-9.0 + k * 6.0, -10.0), dk(acc), 1.0, true)
+			ball(Vector2(0, -20.5), 3.2, Color("e6e0d2"))
+		"bow":
+			var pink := Color("ff6fb5")
+			var o := Vector2(-3, -15)
+			poly(PackedVector2Array([o, o + Vector2(-9, -6), o + Vector2(-10, 3)]), pink, 1.8)
+			poly(PackedVector2Array([o, o + Vector2(9, -6), o + Vector2(10, 3)]), pink, 1.8)
+			ball(o, 2.4, dk(pink))
+		"propeller":
+			var dome := PackedVector2Array()
+			for i in 11:
+				var a := deg_to_rad(180.0 + 180.0 * i / 10.0)
+				dome.append(Vector2(cos(a) * 10.5, sin(a) * 7.0) + Vector2(0, -11.0))
+			poly(dome, acc, 1.8)
+			draw_line(Vector2(0, -18), Vector2(0, -22), OUT, 1.4, true)
+			# The blades spin on the renderer's clock, so hitstop holds them.
+			var w := absf(cos(t * 0.35)) * 9.0 + 1.5
+			poly(PackedVector2Array([Vector2(-w, -23.5), Vector2(0, -22.0), Vector2(w, -23.5), Vector2(0, -25.0)]), Color("ffd23f"), 1.2)
+			draw_circle(Vector2(0, -23.4), 1.3, Color("e8322e"), true, -1.0, true)
+		"cat_ears":
+			var fur: Color = colors.get("hair", Color("3a2a22"))
+			for ex: float in [-7.0, 5.0]:
+				var ear := PackedVector2Array([Vector2(ex - 4.5, -11), Vector2(ex - 1.0, -23), Vector2(ex + 4.5, -12)])
+				poly(ear, fur, 1.8)
+				draw_colored_polygon(PackedVector2Array([Vector2(ex - 2.3, -12.5), Vector2(ex - 0.8, -19.5), Vector2(ex + 2.3, -13)]), Color("ff8ab8"))

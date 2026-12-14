@@ -8,6 +8,7 @@ extends Node2D
 ## and a finger all share.
 const BIG := [
 	["FIGHT!", "fight", Color("ffb21f")],
+	["DRESS UP", "closet", Color("2fae4a")],
 	["FIGHT WITH FRIENDS", "friends", Color("2a7bd8")],
 ]
 const SMALL := [
@@ -17,13 +18,13 @@ const SMALL := [
 	["QUIT", "quit"],
 ]
 const BIG_W := 280.0
-const BIG_TOP := 150.0
-const BIG_H := [50.0, 38.0]
-const BIG_GAP := 10.0
-const BIG_FONT := [30, 20]
-const SMALL_Y := 278.0
+const BIG_TOP := 140.0
+const BIG_H := [46.0, 36.0, 34.0]
+const BIG_GAP := 8.0
+const BIG_FONT := [30, 22, 19]
+const SMALL_Y := 284.0
 const SMALL_W := 92.0
-const SMALL_H := 26.0
+const SMALL_H := 24.0
 const SMALL_GAP := 8.0
 const SMALL_COL := Color("6a5c8a")
 
@@ -167,6 +168,8 @@ func _confirm() -> void:
 			# The one-player game with a beginning and an end: the arcade tower.
 			GameState.mode = "arcade"
 			GameState.goto("select")
+		"closet":
+			GameState.goto("closet")
 		"friends":
 			GameState.mode = "vs"
 			GameState.goto("select")
