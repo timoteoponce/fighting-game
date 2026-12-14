@@ -21,12 +21,20 @@ const PALETTE: Array[Color] = [
 ]
 
 ## Hats and face extras, drawn by `FighterRenderer._draw_wear` in head space.
-const HATS := ["", "cap", "crown", "party", "beanie", "bow", "propeller", "cat_ears"]
+const HATS := ["", "cap", "crown", "party", "beanie", "bow", "propeller", "cat_ears", "wizard", "pirate", "halo"]
 const HAT_NAMES := {"": "NONE", "cap": "CAP", "crown": "CROWN", "party": "PARTY HAT", "beanie": "BEANIE",
-	"bow": "BIG BOW", "propeller": "PROPELLER", "cat_ears": "CAT EARS"}
-const EXTRAS := ["", "glasses", "shades", "star_shades", "mustache", "freckles"]
+	"bow": "BIG BOW", "propeller": "PROPELLER", "cat_ears": "CAT EARS", "wizard": "WIZARD HAT",
+	"pirate": "PIRATE HAT", "halo": "HALO"}
+const EXTRAS := ["", "glasses", "shades", "star_shades", "mustache", "freckles", "heart_shades"]
 const EXTRA_NAMES := {"": "NONE", "glasses": "GLASSES", "shades": "SUNGLASSES", "star_shades": "STAR SHADES",
-	"mustache": "MUSTACHE", "freckles": "FRECKLES"}
+	"mustache": "MUSTACHE", "freckles": "FRECKLES", "heart_shades": "HEART SHADES"}
+## Items a sticker unlocks (item -> sticker id), so the sticker book is also
+## the way to a fancier closet, like PJ-Racing's parts. Everything else is
+## open from the start. FREE_MODE opens the lot (for a grown-up, or a demo).
+const UNLOCKS := {"cat_ears": "first_win", "propeller": "combo5", "wizard": "super",
+	"star_shades": "perfect", "pirate": "super_finish", "heart_shades": "max_super",
+	"crown": "tower", "halo": "party_champ"}
+const FREE_MODE := false
 
 ## Silly names, "THE <ADJ> <NOUN>": two lists so the combos keep surprising.
 const NICK_ADJ := ["TURBO", "MIGHTY", "SNEAKY", "COSMIC", "SPICY", "BOUNCY", "SUPER", "TINY", "MEGA",
@@ -147,8 +155,34 @@ func cycle_color(id: String, slot: String, step: int) -> void:
 
 func cycle_list(id: String, key: String, list: Array, step: int) -> void:
 	var o := outfit(id)
-	var at := maxi(0, list.find(str(o[key])))
-	o[key] = list[posmod(at + step, list.size())]
+	var open := available(list)
+	# An item worn before it was locked (an old save) still steps from its spot.
+	var at := open.find(str(o[key]))
+	if at < 0:
+		at = 0
+	o[key] = open[posmod(at + step, open.size())]
+
+
+func unlocked(item: String) -> bool:
+	return FREE_MODE or not UNLOCKS.has(item) or stickers.has(UNLOCKS[item])
+
+
+## The items of `list` a kid can put on right now.
+func available(list: Array) -> Array:
+	return list.filter(func(it: String) -> bool: return unlocked(it))
+
+
+## How many items of `list` are still waiting on a sticker.
+func locked_count(list: Array) -> int:
+	return list.size() - available(list).size()
+
+
+## The item a sticker unlocks, as a display name ("CROWN"), or "".
+func unlock_name(sticker: String) -> String:
+	for item: String in UNLOCKS:
+		if UNLOCKS[item] == sticker:
+			return HAT_NAMES.get(item, EXTRA_NAMES.get(item, item.to_upper()))
+	return ""
 
 
 func new_nick(id: String) -> void:
@@ -167,10 +201,12 @@ func surprise(id: String) -> void:
 	var o := outfit(id)
 	for slot: String in SLOTS:
 		o[slot] = PALETTE[_rng.randi() % PALETTE.size()].to_html(false)
-	var hats := HATS.slice(1)
-	hats.erase(str(o["hat"]))
+	var hats := available(HATS.slice(1))
+	if hats.size() > 1:
+		hats.erase(str(o["hat"]))
 	o["hat"] = hats[_rng.randi() % hats.size()]
-	o["extra"] = EXTRAS[_rng.randi() % EXTRAS.size()]
+	var extras := available(EXTRAS)
+	o["extra"] = extras[_rng.randi() % extras.size()]
 	new_nick(id)
 
 

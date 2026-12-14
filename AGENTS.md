@@ -118,7 +118,14 @@ bite you.
 - **Stickers live on `Closet`** (`stickers`, `new_stickers`, `sticker_catalog()`;
   the `beat_<id>` stickers come from the roster). `award_for_match(last)` is the
   one rule set, and it counts only human players. `StickerBook.draw_sticker` is
-  the shared drawer.
+  the shared drawer. `Closet.UNLOCKS` (item → sticker id) locks a hat or extra
+  until that sticker is earned; `cycle_list` and `surprise` only offer
+  `available()` items, an old save wearing a locked item keeps it, and
+  `FREE_MODE` opens everything.
+- **Every fighter has three lines besides `win_quote`:** `lose_quote` (results
+  screen), `taunt` and an optional `taunts` dict keyed by opponent id
+  (`taunt_for(id)`, shown on the VS screen). `_test_quotes_and_unlocks`
+  requires the first two for the whole roster, boss included.
 - **The arcade run is `GameState` state, not a screen variable.** `mode == "arcade"` makes
   `Fight` hand P1 a `PlayerInput` and the opponent a `CpuInput`, force first-to-two rounds and
   take the opponent's level from `GameState.arcade_level()`. `start_arcade(id)` derives the
@@ -520,7 +527,10 @@ so existing moves keep working untouched:
   (`Stage.SPECTATORS`, `_spectators`, a horizontal parallax of 0.85, pinned vertically to the floor), so the audience is
   hazed with the scenery. `Stage.excite` is the crowd's mood: `Fight` calls
   `stage.cheer()` on clean hits, supers and K.O.s, and it decays in `_process`.
-  The field stage has no row and its `_stands` jump with `excite` instead. `Stage.HAZE` holds the colour, and its alpha is a
+  The field stage has no row and its `_stands` jump with `excite` instead.
+  `_buddy(floor_y)` then draws the stage's own character at `BUDDY_X` (one
+  `match` branch per kind). The rooftop's pigeons perch on the parapet, which
+  is drawn after the haze, so `_draw_rooftop` calls `_buddy(246, true)` late. `Stage.HAZE` holds the colour, and its alpha is a
   per-stage strength. A new stage should call it too.
 
 ## The input map (only two attack buttons — keep it that way)

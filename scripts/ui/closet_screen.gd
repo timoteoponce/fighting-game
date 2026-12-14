@@ -230,6 +230,11 @@ func _draw_row(i: int) -> void:
 			draw_rect(sw, col)
 			if own:
 				UI.text(self, sw.get_center() + Vector2(0, 4.5), "OWN", 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 3, Color(0.05, 0.03, 0.1))
+	# How much is still to win: "2 MORE IN THE STICKER BOOK" under the row.
+	if sel and row in ["hat", "extra"]:
+		var left := Closet.locked_count(Closet.HATS if row == "hat" else Closet.EXTRAS)
+		if left > 0:
+			UI.text(self, Vector2(vx + vw * 0.5, rect.end.y + 9.0), "+%d MORE FROM STICKERS" % left, 9, Color("ffd23f"), HORIZONTAL_ALIGNMENT_CENTER, 3, ink)
 	if value != "":
 		var size := 12 if value.length() > 14 else 13
 		UI.text(self, Vector2(vx + vw * 0.5, rect.position.y + 15.0), value, size, lc, HORIZONTAL_ALIGNMENT_CENTER, 0 if sel else 3, ink)

@@ -8,6 +8,9 @@ func _init() -> void:
 	display = "ULISES"
 	likes = "Soccer, running, reading, video games"
 	win_quote = "Game over! Now, where was I in my book?"
+	lose_quote = "Red card! ...I want a rematch."
+	taunt = "Kick-off! Try to keep up!"
+	taunts = {"emilia": "No magic tricks this time, Emilia!", "charlie": "Basketball? Soccer's the real ball game!", "silvan": "Sit, Silvan! ...Good boy?", "luna": "Wake up! It's game time!"}
 	gag_items = ["ball", "tooth", "star"]
 	taunt_lines = ["TOO SLOW!", "GOOOAL!", "NICE TRY!"]
 	hurt_lines = ["OOF!", "MY BALL!", "HEY!"]

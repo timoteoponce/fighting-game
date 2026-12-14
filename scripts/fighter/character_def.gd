@@ -60,6 +60,16 @@ var poses := {}
 var win_prop := ""
 var intro_prop := ""
 var win_quote := ""
+## What they say when they lose (the results screen), and what they say on
+## the VS screen before a fight: `taunts[opponent id]` if there is one, else
+## the general `taunt`. Kid-facing and friendly — teasing, never mean.
+var lose_quote := ""
+var taunt := ""
+var taunts := {}
+
+
+func taunt_for(opponent_id: String) -> String:
+	return str(taunts.get(opponent_id, taunt))
 ## The dress-up closet's choices, set by `Closet.apply` (from
 ## `GameState.make_character`). Purely visual; "" means none.
 var hat := ""

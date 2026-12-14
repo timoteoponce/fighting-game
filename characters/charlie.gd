@@ -18,6 +18,9 @@ func _init() -> void:
 	display = "CHARLIE"
 	likes = "Basketball, crying, crying about basketball"
 	win_quote = "I won! ...WAAAAH! These are happy tears!"
+	lose_quote = "WAAAAH! ...okay, good game."
+	taunt = "I'm already a little teary!"
+	taunts = {"ulises": "Bet you can't dunk a soccer ball!", "emilia": "Your wand can't block my jump shot!", "silvan": "Please don't bite my ball again!", "luna": "Don't scratch me! ...please?"}
 	gag_items = ["ball", "tissue", "tooth"]
 	taunt_lines = ["NYEH NYEH!", "SWISH!", "CRY ABOUT IT!"]
 	hurt_lines = ["WAAAH!", "MOMMY!", "SNIFF..."]

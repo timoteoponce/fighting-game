@@ -63,6 +63,7 @@ func _ready() -> void:
 	_test_closet()
 	_test_party_cup()
 	_test_results()
+	_test_quotes_and_unlocks()
 	_test_arcade_tower()
 	_test_movement("ulises")
 	_test_throw("ulises")
@@ -539,6 +540,42 @@ func _test_results() -> void:
 	Closet.stickers = {}
 	Closet.new_stickers = []
 	GameState.match_stage = ""
+
+
+## Every fighter has something to say on the VS and results screens, and the
+## fancy closet items stay locked until their sticker is earned.
+func _test_quotes_and_unlocks() -> void:
+	print("[quotes and unlocks]")
+	for id: String in _all_ids():
+		var d := GameState.make_character(id)
+		check(d.lose_quote != "", "%s has a losing line" % id)
+		check(d.taunt != "", "%s has a VS taunt" % id)
+		for other: String in d.taunts:
+			check(_all_ids().has(other), "%s's taunt for %s names a real fighter" % [id, other])
+	var u := GameState.make_character("ulises")
+	check(u.taunt_for("emilia") != u.taunt, "a taunt can be aimed at one opponent")
+	check(u.taunt_for("nobody") == u.taunt, "anyone else gets the general taunt")
+	Closet.stickers = {}
+	Closet.outfits = {}
+	for item: String in Closet.UNLOCKS:
+		check(Closet.HATS.has(item) or Closet.EXTRAS.has(item), "unlock %s is a real item" % item)
+		check(Closet.FIXED_STICKERS.any(func(st: Array) -> bool: return st[0] == Closet.UNLOCKS[item]),
+			"unlock %s names a real sticker" % item)
+	check(not Closet.unlocked("crown") and Closet.unlocked("cap"), "the crown waits for its sticker, the cap does not")
+	var seen := {}
+	for i in Closet.HATS.size() * 2:
+		Closet.cycle_list("ulises", "hat", Closet.HATS, 1)
+		seen[Closet.outfit("ulises")["hat"]] = true
+	check(not seen.has("crown") and not seen.has("halo"), "cycling hats skips the locked ones")
+	for i in 40:
+		Closet.surprise("ulises")
+		check(Closet.unlocked(str(Closet.outfit("ulises")["hat"])) and Closet.unlocked(str(Closet.outfit("ulises")["extra"])),
+			"SURPRISE ME only picks unlocked items")
+	Closet.award("tower")
+	check(Closet.unlocked("crown") and Closet.unlock_name("tower") == "CROWN", "clearing the tower opens the crown")
+	Closet.stickers = {}
+	Closet.new_stickers = []
+	Closet.outfits = {}
 
 
 ## The tower's shape: the rungs climb UP the screen to the boss, every rung

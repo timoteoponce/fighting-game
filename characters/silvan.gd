@@ -10,6 +10,9 @@ func _init() -> void:
 	display = "SILVAN"
 	likes = "Jumping, running, puppies, snack time"
 	win_quote = "Woof! Again! Again!"
+	lose_quote = "Arf... nap time now?"
+	taunt = "WOOF! Play with me!"
+	taunts = {"ulises": "Ball! Ball! Throw the ball!", "emilia": "Sparkle stick! Want it!", "charlie": "Bouncy ball! Mine!", "luna": "KITTY!!"}
 	gag_items = ["pacifier", "bone", "star"]
 	taunt_lines = ["WOOF WOOF!", "BORK!", "CHASE ME!"]
 	hurt_lines = ["YIPE!", "AWOOO?", "WAAAH!"]

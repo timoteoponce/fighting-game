@@ -419,6 +419,7 @@ func _draw_rooftop() -> void:
 		var lc: Color = [Color(1, 0.4, 0.4), Color(0.4, 1, 0.5), Color(0.4, 0.6, 1), Color(1, 0.9, 0.4)][i % 4]
 		draw_circle(Vector2(lx, ly), 1.6, lc, true, -1.0, true)
 		draw_circle(Vector2(lx, ly), 4.0, Color(lc, 0.2), true, -1.0, true)
+	_buddy(246.0, true)
 
 
 # --- Dojo at sunset ------------------------------------------------------------------
@@ -617,6 +618,7 @@ func _draw_snow() -> void:
 ## and thinner up in the sky. Drawn in floor space, just before the floor.
 func _haze(floor_y: float) -> void:
 	_spectators(floor_y)
+	_buddy(floor_y)
 	layer(1.0)
 	var col: Color = HAZE.get(kind, Color("4a2a6a", 1.0))
 	var top := Color(col, HAZE_TOP * col.a)
@@ -669,6 +671,157 @@ func _spectators(floor_y: float) -> void:
 		# A cheering kid's open mouth.
 		if arms_up:
 			draw_circle(head + Vector2(0, 2.4) * s, 1.4 * s, ink, true, -1.0, true)
+
+
+## Where each stage's own character stands, in world x: in the gap between two
+## spectators, on screen at the start of a round.
+const BUDDY_X := 288.0
+
+
+## One character that belongs to the stage, standing with the audience: a
+## mascot in the stadium, the library cat, rooftop pigeons, the dojo's old
+## master, a beach crab and a snowman. Each has an idle loop and a reaction
+## to `excite`, so the stage itself reacts to a super or a K.O.
+func _buddy(floor_y: float, late := false) -> void:
+	# The rooftop's pigeons perch on the parapet, which is drawn after the
+	# haze, so that stage calls this again (late) once the wall is down.
+	if (kind == "rooftop") != late:
+		return
+	draw_set_transform(Vector2((cam_x - Fight.STAGE_W * 0.5) * 0.15, 0.0))
+	var ink := Color(0.06, 0.04, 0.09)
+	var hype := excite > 0.35
+	var b := Vector2(BUDDY_X, floor_y + 4.0)
+	match kind:
+		"field":
+			# The team mascot: a kid in a big round bear suit, waving a pennant.
+			var hop := absf(sin(t * (3.0 + excite * 6.0))) * (2.0 + excite * 9.0)
+			var p := b - Vector2(0, hop)
+			var fur := Color("a86a3a")
+			_blob(p + Vector2(0, -14), 11.0, fur, ink)
+			_blob(p + Vector2(0, -35), 11.5, fur, ink)
+			for ex: float in [-8.0, 8.0]:
+				_blob(p + Vector2(ex, -45), 4.0, fur, ink)
+			_blob(p + Vector2(0, -32), 5.0, Color("e8c49a"), ink)
+			draw_circle(p + Vector2(0, -34), 1.6, ink, true, -1.0, true)
+			for ex: float in [-4.5, 4.5]:
+				draw_circle(p + Vector2(ex, -39), 1.3, ink, true, -1.0, true)
+			var wave := sin(t * (4.0 + excite * 8.0)) * (0.4 + excite * 0.4)
+			var hand := p + Vector2(12, -26) + Vector2(sin(wave), -cos(wave)) * 10.0
+			draw_line(p + Vector2(9, -20), hand, ink, 5.0, true)
+			draw_line(p + Vector2(9, -20), hand, fur, 3.0, true)
+			draw_line(hand, hand + Vector2(0, -16), ink, 1.6)
+			draw_colored_polygon(PackedVector2Array([hand + Vector2(0, -16), hand + Vector2(14, -12 + wave * 3.0), hand + Vector2(0, -8)]), Color("ffd23f"))
+		"library":
+			# The library cat. Sits and swishes its tail; leaps on a big moment.
+			var hop := maxf(0.0, sin(t * 7.0)) * 12.0 if hype else 0.0
+			var p := b - Vector2(0, hop)
+			var fur := Color("3a3448")
+			var tail := PackedVector2Array()
+			for i in 8:
+				var k := i / 7.0
+				tail.append(p + Vector2(9.0 + k * 9.0, -3.0 - k * 10.0 + sin(t * 3.0 + k * 3.0) * 3.0 * k))
+			draw_polyline(tail, ink, 4.6, true)
+			draw_polyline(tail, fur, 2.6, true)
+			_blob(p + Vector2(0, -8), 8.5, fur, ink)
+			_blob(p + Vector2(-2, -20), 6.5, fur, ink)
+			for ex: float in [-6.5, 2.5]:
+				var ear := PackedVector2Array([p + Vector2(ex, -23), p + Vector2(ex + 2.0, -31), p + Vector2(ex + 4.5, -24)])
+				draw_colored_polygon(ear, fur)
+				draw_polyline(_closed(ear), ink, 1.2, true)
+			var blink := fmod(t, 4.0) < 0.15
+			for ex: float in [-4.5, 0.5]:
+				if blink:
+					draw_line(p + Vector2(ex - 1.2, -20), p + Vector2(ex + 1.2, -20), Color("ffd23f"), 1.0)
+				else:
+					draw_circle(p + Vector2(ex, -20.5), 1.4, Color("ffd23f"), true, -1.0, true)
+		"rooftop":
+			# Two pigeons pecking along the ledge; a big moment sends them flapping.
+			for k in 2:
+				var x := BUDDY_X - 10.0 + k * 22.0 + sin(t * 0.7 + k) * 6.0
+				var lift := (absf(sin(t * 9.0 + k)) * 8.0 + 6.0) if hype else 0.0
+				var p := Vector2(x, floor_y + 4.0 - lift)
+				var peck := maxf(0.0, sin(t * 4.0 + k * 2.0)) * 3.0 if not hype else 0.0
+				var grey := Color("8a8fa8")
+				_blob(p + Vector2(0, -6), 6.0, grey, ink)
+				_blob(p + Vector2(5, -12 + peck), 3.8, grey.darkened(0.15), ink)
+				draw_colored_polygon(PackedVector2Array([p + Vector2(8.5, -12 + peck), p + Vector2(12, -11 + peck), p + Vector2(8.5, -10 + peck)]), Color("e8a23a"))
+				draw_circle(p + Vector2(6, -13 + peck), 0.9, ink)
+				if hype:
+					var flap := sin(t * 30.0 + k) * 7.0
+					draw_colored_polygon(PackedVector2Array([p + Vector2(-3, -8), p + Vector2(-9, -16 - flap), p + Vector2(3, -9)]), grey.lightened(0.2))
+		"dojo":
+			# The old master, in a gi with a long beard: nods along, and throws
+			# both arms up when someone lands a super.
+			var p := b
+			var gi := Color("e6e0d2")
+			var nod := sin(t * 2.0) * 1.2
+			for side: float in [-1.0, 1.0]:
+				var sh := p + Vector2(side * 7.0, -22.0)
+				var hand := sh + (Vector2(side * 5.0, -13.0) if hype else Vector2(side * 2.0, 10.0))
+				draw_line(sh, hand, ink, 5.0, true)
+				draw_line(sh, hand, gi, 3.0, true)
+			var body := Rect2(p + Vector2(-8, -26), Vector2(16, 26))
+			draw_rect(body.grow(1.2), ink)
+			draw_rect(body, gi)
+			draw_rect(Rect2(p + Vector2(-8, -12), Vector2(16, 3)), Color("2a2a38"))
+			var head := p + Vector2(0, -32 + nod)
+			_blob(head, 6.5, Color("e8c49a"), ink)
+			draw_colored_polygon(PackedVector2Array([head + Vector2(-4, 2), head + Vector2(4, 2), head + Vector2(1, 13), head + Vector2(-1, 13)]), Color("d8d4cc"))
+			draw_line(head + Vector2(-4, -1.5), head + Vector2(-1, -1.5), ink, 1.2)
+			draw_line(head + Vector2(1, -1.5), head + Vector2(4, -1.5), ink, 1.2)
+		"beach":
+			# A crab scuttling back and forth; claws up and clacking when excited.
+			var p := b + Vector2(sin(t * 0.9) * 30.0, -2.0 - (absf(sin(t * 10.0)) * 3.0 if hype else 0.0))
+			var shell := Color("e8503a")
+			for side: float in [-1.0, 1.0]:
+				for k in 3:
+					var leg := p + Vector2(side * (5.0 + k * 3.0), -3.0)
+					draw_line(leg, leg + Vector2(side * 4.0, 4.0 + sin(t * 14.0 + k) * 1.5), ink, 1.6)
+				var arm := p + Vector2(side * 8.0, -7.0)
+				var claw := arm + (Vector2(side * 4.0, -12.0) if hype else Vector2(side * 7.0, -4.0))
+				draw_line(arm, claw, ink, 2.0)
+				var snap := absf(sin(t * (12.0 if hype else 3.0))) * 0.6
+				draw_circle(claw, 3.6, ink, true, -1.0, true)
+				draw_circle(claw, 2.6, shell, true, -1.0, true)
+				draw_line(claw, claw + Vector2(side * 3.0, -2.0 - snap * 3.0), ink, 1.0)
+			var top := PackedVector2Array()
+			for i in 11:
+				var a := PI + PI * i / 10.0
+				top.append(p + Vector2(cos(a) * 10.0, sin(a) * 7.0 - 2.0))
+			draw_colored_polygon(top, shell)
+			draw_polyline(_closed(top), ink, 1.4, true)
+			for ex: float in [-3.0, 3.0]:
+				draw_line(p + Vector2(ex, -9), p + Vector2(ex, -13), ink, 1.0)
+				draw_circle(p + Vector2(ex, -13.5), 1.4, ink, true, -1.0, true)
+		"snow":
+			# A snowman with a waving stick arm; his hat pops off on a big moment.
+			var snow := Color("e6e0d2")
+			_blob(b + Vector2(0, -10), 11.0, snow, ink)
+			_blob(b + Vector2(0, -27), 8.0, snow, ink)
+			var head := b + Vector2(0, -40)
+			_blob(head, 6.5, snow, ink)
+			draw_colored_polygon(PackedVector2Array([head + Vector2(1, -1), head + Vector2(9, 0.5), head + Vector2(1, 1.5)]), Color("ff8a1f"))
+			for ex: float in [-2.5, 2.0]:
+				draw_circle(head + Vector2(ex, -2.5), 1.0, ink, true, -1.0, true)
+			for k in 3:
+				draw_circle(b + Vector2(0, -31 + k * 4.5), 1.0, ink, true, -1.0, true)
+			var wave := sin(t * (3.0 + excite * 8.0)) * (0.3 + excite * 0.5)
+			var sh := b + Vector2(7, -28)
+			draw_line(sh, sh + Vector2(cos(-0.7 + wave), sin(-0.7 + wave)) * 14.0, Color("5a3a22"), 1.8)
+			draw_line(b + Vector2(-7, -28), b + Vector2(-18, -24), Color("5a3a22"), 1.8)
+			var pop := maxf(0.0, sin(t * 6.0)) * 10.0 if hype else 0.0
+			var h := head + Vector2(0, -6 - pop)
+			draw_rect(Rect2(h + Vector2(-7, -1), Vector2(14, 2.5)).grow(1.0), ink)
+			draw_rect(Rect2(h + Vector2(-4.5, -9), Vector2(9, 9)).grow(1.0), ink)
+			draw_rect(Rect2(h + Vector2(-7, -1), Vector2(14, 2.5)), Color("2a2a38"))
+			draw_rect(Rect2(h + Vector2(-4.5, -9), Vector2(9, 9)), Color("2a2a38"))
+			draw_rect(Rect2(h + Vector2(-4.5, -3), Vector2(9, 2)), Color("e8322e"))
+
+
+## A filled disc with an ink rim, the unit the stage buddies are built from.
+func _blob(c: Vector2, r: float, col: Color, ink: Color) -> void:
+	draw_circle(c, r + 1.2, ink, true, -1.0, true)
+	draw_circle(c, r, col, true, -1.0, true)
 
 
 func _draw_vignette() -> void:

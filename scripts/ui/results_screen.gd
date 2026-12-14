@@ -176,6 +176,8 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0, 16, 3, Color(0.12, 0.08, 0.16))
 	# The loser's knocked-out face, with a kind word.
 	draw_circle(Vector2(590, 300), 36.0, Color(0, 0, 0, 0.25))
+	if loser_r.def.lose_quote != "" and t > 0.8:
+		UI.text(self, Vector2(626, 250), "\"%s\"" % loser_r.def.lose_quote, 11, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 3, Color(0.05, 0.03, 0.1))
 	UI.text(self, Vector2(590, 352), "GOOD TRY!", 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 4, ink)
 	# What happened.
 	var st: Dictionary = (last.get("stats", [{}, {}]) as Array)[maxi(win, 0)]
@@ -195,6 +197,13 @@ func _draw() -> void:
 				continue
 			var x := 440.0 + (i - (mini(earned.size(), 4) - 1) * 0.5) * 70.0
 			StickerBook.draw_sticker(self, Vector2(x, 244), 18.0 * appear, Closet.sticker_info(earned[i]), true, 1.0 - appear)
+		# Anything those stickers opened up in the closet.
+		var gifts := []
+		for id: String in earned:
+			if Closet.unlock_name(id) != "":
+				gifts.append(Closet.unlock_name(id))
+		if not gifts.is_empty() and t > 1.2:
+			UI.text(self, Vector2(440, 282), "NEW IN THE CLOSET: " + ", ".join(gifts), 12, Color("8ee03a"), HORIZONTAL_ALIGNMENT_CENTER, 4, ink)
 	_draw_prompt(ink)
 
 

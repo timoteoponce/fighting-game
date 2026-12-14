@@ -27,6 +27,9 @@ func _init() -> void:
 	display = "TEMPLATE"  # shown on the select screen and the HUD
 	likes = "Being copied into a real character"  # a line of flavour, kid-facing
 	win_quote = "Now go make me into someone!"  # shown on the victory screen
+	lose_quote = "Rematch! Rematch!"
+	taunt = "Let's go!"
+	taunts = {}
 	# Stuff that flies off when you get clobbered, and lines for speech bubbles.
 	gag_items = ["star", "tooth"]
 	taunt_lines = ["HA HA!"]

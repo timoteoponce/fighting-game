@@ -17,6 +17,9 @@ func _init() -> void:
 	display = "LUNA"
 	likes = "Naps, warm laps, snacks, being left alone"
 	win_quote = "...Wake me when it's dinner."
+	lose_quote = "Fine. I wasn't even trying. Zzz..."
+	taunt = "You woke me up. Big mistake."
+	taunts = {"silvan": "Hiss. Not the puppy.", "charlie": "No crying near my nap spot."}
 	gag_items = ["ball", "tooth", "note"]
 	taunt_lines = ["...meh.", "FEED ME!", "ZZZ"]
 	hurt_lines = ["MRRROW!", "HSSS!", "MREOW!"]

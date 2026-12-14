@@ -6,11 +6,12 @@ extends Node2D
 ## seconds, then the fight; any button after the slam skips ahead.
 ## `GameState.begin_match` picked the stage and sent us here.
 
-const LENGTH := 2.6
+const LENGTH := 3.6
 const SLAM_AT := 0.55
 const SKIP_FROM := 0.6
 
 var t := 0.0
+var overlay: Node2D
 var fighters: Array[FighterRenderer] = []
 var _went := false
 var _slammed := false
@@ -26,6 +27,10 @@ func _ready() -> void:
 		r.casts_shadow = false
 		add_child(r)
 		fighters.append(r)
+	# The taunt bubbles go over the fighters, so they get their own node.
+	overlay = Node2D.new()
+	overlay.draw.connect(_draw_taunts)
+	add_child(overlay)
 	_place()
 
 
@@ -99,9 +104,36 @@ func _draw() -> void:
 			var rk := clampf((t - SLAM_AT) / 0.35, 0.0, 1.0)
 			draw_arc(c + Vector2(0, -20), 30.0 + 140.0 * rk, 0.0, TAU, 40, Color(1, 0.95, 0.6, 1.0 - rk), 6.0 * (1.0 - rk) + 1.0, true)
 		UI.title(self, c + Vector2(0, size * 0.3), "VS", size, Color("ffd23f"), HORIZONTAL_ALIGNMENT_CENTER, Color(0.6, 0.05, 0.15))
+	overlay.queue_redraw()
 	# The stage, announced along the bottom.
-	if t > 0.9:
+	var stage_name: String = Stage.NAMES.get(GameState.match_stage, "")
+	if t > 0.9 and stage_name != "":
 		var a := clampf((t - 0.9) / 0.3, 0.0, 1.0)
 		draw_rect(Rect2(0, 318, 640, 30), Color(0.05, 0.03, 0.1, 0.75 * a))
-		var stage_name: String = Stage.NAMES.get(GameState.match_stage, "")
 		UI.text(self, Vector2(320, 339), "STAGE:  " + stage_name, 16, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 4, Color(0.05, 0.03, 0.1), UI.arcade_font())
+
+
+## Each fighter's taunt for this opponent, one after the other, in a speech
+## box by their name.
+func _draw_taunts() -> void:
+	var ci := overlay
+	for i in 2:
+		var at := 1.0 + i * 0.5
+		if t < at:
+			continue
+		var line := fighters[i].def.taunt_for(fighters[1 - i].def.id)
+		if line == "":
+			continue
+		var k := _ease((t - at) / 0.25)
+		var font := ThemeDB.fallback_font
+		var raw := font.get_string_size("\"%s\"" % line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20.0
+		var w := minf(raw, 250.0)
+		var h := 24.0 if raw <= 250.0 else 40.0
+		var box := Rect2((14.0 if i == 0 else 626.0 - w), 300.0 - h, w, h)
+		ci.draw_set_transform(box.get_center(), 0.0, Vector2.ONE * k)
+		var local := Rect2(-box.size * 0.5, box.size)
+		ci.draw_rect(local.grow(2.0), Color(0.05, 0.03, 0.1))
+		ci.draw_rect(local, Color("f5ecd8"))
+		ci.draw_multiline_string(font, local.position + Vector2(10, 16), "\"%s\"" % line, HORIZONTAL_ALIGNMENT_LEFT,
+			w - 20.0, 12, 2, Color(0.12, 0.08, 0.18))
+		ci.draw_set_transform(Vector2.ZERO)

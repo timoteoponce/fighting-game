@@ -998,6 +998,18 @@ func _draw_extra(kind: String) -> void:
 				draw_colored_polygon(star, Color("ff6fb5"))
 				draw_polyline(Stage._closed(star), OUT, 1.1, true)
 			draw_line(eyes[0] + Vector2(-4.0, -0.5), Vector2(-3.0, -1.5), OUT, 1.3, true)
+		"heart_shades":
+			for i in 2:
+				var e: Vector2 = eyes[i]
+				var r := 4.2 if i == 0 else 3.1
+				var heart := PackedVector2Array()
+				for k in 20:
+					var a := TAU * k / 20.0
+					# The classic heart curve, scaled into the eye.
+					heart.append(e + Vector2(16.0 * pow(sin(a), 3), -(13.0 * cos(a) - 5.0 * cos(2 * a) - 2.0 * cos(3 * a) - cos(4 * a))) * r / 16.0)
+				draw_colored_polygon(heart, Color("e8322e"))
+				draw_polyline(Stage._closed(heart), OUT, 1.1, true)
+			draw_line(eyes[0] + Vector2(-4.0, -0.5), Vector2(-3.0, -1.5), OUT, 1.3, true)
 		"mustache":
 			var m := PackedVector2Array([Vector2(5.5, 6.0), Vector2(8.0, 4.6), Vector2(10.0, 5.6), Vector2(12.4, 4.4),
 				Vector2(13.2, 6.4), Vector2(10.2, 7.4), Vector2(8.2, 6.6), Vector2(6.0, 7.6)])
@@ -1061,6 +1073,29 @@ func _draw_hat(kind: String) -> void:
 			var w := absf(cos(t * 0.35)) * 9.0 + 1.5
 			poly(PackedVector2Array([Vector2(-w, -23.5), Vector2(0, -22.0), Vector2(w, -23.5), Vector2(0, -25.0)]), Color("ffd23f"), 1.2)
 			draw_circle(Vector2(0, -23.4), 1.3, Color("e8322e"), true, -1.0, true)
+		"wizard":
+			var cloth := Color("2f3fa8")
+			poly(PackedVector2Array([Vector2(-13, -10), Vector2(-3, -20), Vector2(4, -36), Vector2(-1, -38),
+				Vector2(9, -22), Vector2(14, -10)]), cloth, 2.0)
+			poly(PackedVector2Array([Vector2(-15, -11), Vector2(16, -11), Vector2(14, -7.5), Vector2(-13, -7.5)]), dk(cloth), 1.6)
+			for p: Vector2 in [Vector2(-2, -18), Vector2(5, -25), Vector2(7, -14)]:
+				draw_colored_polygon(star_pts(p, 2.2, 1.0, 5, -PI / 2.0), Color("ffd23f"))
+		"pirate":
+			var felt := Color("2a2a38")
+			poly(PackedVector2Array([Vector2(-16, -9), Vector2(-9, -20), Vector2(0, -16), Vector2(9, -20),
+				Vector2(16, -9), Vector2(0, -12)]), felt, 2.0)
+			# A skull badge, in the off-white key (never Color.WHITE on a fighter).
+			ball(Vector2(0, -14.5), 2.6, Color("e6e0d2"))
+			draw_line(Vector2(-3, -10.5), Vector2(3, -12.5), Color("e6e0d2"), 1.0, true)
+			draw_line(Vector2(-3, -12.5), Vector2(3, -10.5), Color("e6e0d2"), 1.0, true)
+		"halo":
+			var bob := sin(t * 0.08) * 1.2
+			var ring := PackedVector2Array()
+			for i in 17:
+				var a := TAU * i / 16.0
+				ring.append(Vector2(cos(a) * 10.0, sin(a) * 2.8 + -21.0 + bob))
+			draw_polyline(ring, OUT, 4.4, true)
+			draw_polyline(ring, Color("ffd23f"), 2.4, true)
 		"cat_ears":
 			var fur: Color = colors.get("hair", Color("3a2a22"))
 			for ex: float in [-7.0, 5.0]:

@@ -36,10 +36,11 @@ frame on each player's pick and the big fighter beside it. It opens on the
 fighter each player picked last time.
 
 Every match opens with a **VS screen**: the two fighters slide in, VS slams
-down and the stage is announced (any button skips it). Every match ends on a
+down, each kid says something to the other (some lines are aimed at a
+particular opponent) and the stage is announced (any button skips it). Every match ends on a
 **winner screen**: the winner posing with their win quote, the loser's
-knocked-out face, the biggest combo, supers and perfect rounds, and any
-stickers the match earned.
+knocked-out face and their losing line, the biggest combo, supers and perfect
+rounds, and any stickers the match earned.
 
 ## Fight with friends
 
@@ -61,7 +62,11 @@ The family **sticker book** (DRESS UP → STICKER BOOK) fills up as you play.
 There are stickers for a first win, beating each fighter (and one secret),
 a 5-hit combo, a super, a MAX super, finishing with a super, a perfect round,
 winning with Easy Fighting off, dressing up, clearing the tower and winning a
-party cup. Only human players earn them. New stickers wobble in on the winner
+party cup. Only human players earn them. Stickers with a **gift tag** also
+unlock something in the closet: CAT EARS (first win), PROPELLER (5-hit
+combo), WIZARD HAT (super), STAR SHADES (perfect), PIRATE HAT (super finish),
+HEART SHADES (MAX super), CROWN (tower cleared) and HALO (party champ). The
+winner screen says when something new is waiting in the closet. New stickers wobble in on the winner
 screen, and a pulsing **NEW!** sits on DRESS UP until you look at the book.
 
 ## Dress up
@@ -111,6 +116,9 @@ the two fighters are the clearest thing on screen. Every stage also has an
 audience: a row of kids along the back (students in the library and the
 dojo, beachgoers, kids in winter coats) and the stadium stands. They bob
 along, cheer on a big hit, and jump with their arms up on a super or a K.O.
+Each stage also has its own character who reacts too: the team mascot in
+the stadium, the library cat, pigeons on the rooftop wall, the dojo's old
+master, a beach crab and a snowman whose hat pops off.
 
 ## Arcade
 
@@ -419,7 +427,10 @@ a **party cup** (round robin, standings, podium) or a quick match. A family
 **VS screen → fight → winner screen**, with the win quote, stats and new
 stickers. An arcade loss gets a **continue countdown**, fighter select is a
 **portrait grid** with player cursors, and every stage has an **audience**
-that cheers the big moments. All of it is original: it borrows how classic
+that cheers the big moments, with one character of its own per stage.
+Fighters taunt each other on the VS screen and have a losing line, and eight
+closet items (three of them new: wizard hat, pirate hat, halo, plus heart
+shades) are unlocked by stickers. All of it is original: it borrows how classic
 arcade fighters frame a match, not their art.
 
 ### Dress up: a closet for every fighter

@@ -80,8 +80,15 @@ func _draw() -> void:
 		if _fresh.has(s["id"]):
 			w = 0.5 + 0.5 * sin(t * 5.0)
 		draw_sticker(self, Vector2(x, y), 20.0, s, earned, w * 0.4, bool(s.get("secret", false)))
+		# A little gift tag on stickers that unlock something in the closet.
+		if Closet.unlock_name(s["id"]) != "":
+			var g := Vector2(x - 19.0, y - 15.0)
+			draw_rect(Rect2(g - Vector2(5, 5), Vector2(10, 9)).grow(1.2), Color(0.05, 0.03, 0.1))
+			draw_rect(Rect2(g - Vector2(5, 5), Vector2(10, 9)), Color("2fae4a") if earned else Color("6a5c8a"))
+			draw_line(g + Vector2(0, -5), g + Vector2(0, 4), Color("ffd23f"), 1.5)
+			draw_line(g + Vector2(-5, -1), g + Vector2(5, -1), Color("ffd23f"), 1.5)
 		if _fresh.has(s["id"]):
 			UI.text(self, Vector2(x + 22.0, y - 16.0), "NEW!", 10, Color(1, 0.4, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 3, Color(0.05, 0.03, 0.1))
 	if rows == 0:
 		return
-	UI.text(self, Vector2(320, 350), "Win fights, land supers and combos to fill the book!     Any button: back", 12, Color(1, 1, 1, 0.85))
+	UI.text(self, Vector2(320, 350), "Stickers with a gift unlock a new hat or face in the closet!     Any button: back", 12, Color(1, 1, 1, 0.85))

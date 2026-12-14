@@ -8,6 +8,9 @@ func _init() -> void:
 	display = "EMILIA"
 	likes = "Wizard stories, anime, drawing, aerobics"
 	win_quote = "That's going in my sketchbook!"
+	lose_quote = "This is NOT how I drew it..."
+	taunt = "Ready for your close-up?"
+	taunts = {"ulises": "Put the book down and fight, Ulises!", "charlie": "Don't cry yet, Charlie, we haven't started!", "silvan": "Who's a good little monster? You are!", "luna": "I'll draw you a nap after this."}
 	gag_items = ["pencil", "star", "note"]
 	taunt_lines = ["ABRACADABRA!", "SPARKLE!", "DRAW THIS!"]
 	hurt_lines = ["EEK!", "MY PENCIL!", "RUDE!"]
