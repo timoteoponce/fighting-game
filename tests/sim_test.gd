@@ -37,7 +37,15 @@ func _ready() -> void:
 	Settings.tips_enabled = false
 	# Fighters are dressed from the player's closet; tests want them as shipped.
 	Closet.outfits = {}
+	Closet.stickers = {}
+	Closet.new_stickers = []
 	Closet.persist = false
+	# A finished match now hands over to the results screen through
+	# `GameState.goto`. Under test there is no Main to swap screens, so
+	# navigation is muted for the whole run (tests that mute it themselves
+	# find nothing to mute and restore nothing).
+	for c in GameState.screen_requested.get_connections():
+		GameState.screen_requested.disconnect(c["callable"])
 	_test_roster()
 	_test_logo_sting()
 	_test_touch()
@@ -53,6 +61,8 @@ func _ready() -> void:
 	_test_arcade_ui()
 	_test_title()
 	_test_closet()
+	_test_party_cup()
+	_test_results()
 	_test_arcade_tower()
 	_test_movement("ulises")
 	_test_throw("ulises")
@@ -442,6 +452,93 @@ func _test_closet() -> void:
 		GameState.screen_requested.connect(c["callable"])
 	Closet.outfits = saved
 	# persist stays off: the whole run must never write the player's closet.
+
+
+## The party cup: the schedule, the scoring and the table order.
+func _test_party_cup() -> void:
+	print("[party cup]")
+	var players := [{"dev": -1, "char": "ulises"}, {"dev": -2, "char": "emilia"}, {"dev": 0, "char": "charlie"}]
+	GameState.start_party(players)
+	check(GameState.party_bouts.size() == 3, "three friends fight three bouts")
+	var pairs := {}
+	for b: Array in GameState.party_bouts:
+		var k := "%d%d" % [mini(b[0], b[1]), maxi(b[0], b[1])]
+		pairs[k] = true
+	check(pairs.size() == 3, "everyone fights everyone once")
+	GameState.party_setup_bout()
+	var b0: Array = GameState.party_bout()
+	check(GameState.mode == "party" and GameState.chars[0] == players[b0[0]]["char"], "a bout puts its two players' fighters in")
+	check(GameState.devices == [players[b0[0]]["dev"], players[b0[1]]["dev"]], "and their own controllers")
+	GameState.last_match = {"stats": [{"perfects": 1}, {}]}
+	GameState.party_record(0)
+	check(GameState.party_points[b0[0]] == 4 and GameState.party_points[b0[1]] == 1, "a perfect win is 3 + 1, a loss is 1")
+	GameState.last_match = {"stats": [{}, {}]}
+	GameState.party_record(-1)
+	GameState.party_record(1)
+	check(GameState.party_stage == "podium", "the last bout leads to the podium")
+	var table := GameState.party_table()
+	check(GameState.party_points[table[0]] >= GameState.party_points[table[1]], "the table is best first")
+	GameState.start_party([players[0], players[1]])
+	check(GameState.party_bouts.size() == 3 and GameState.party_bouts[1] == [1, 0], "two friends fight three times, swapping sides")
+	var f := _new_fight("ulises", "emilia")
+	GameState.mode = "party"
+	f.free()
+	GameState.mode = "party"
+	GameState.chars = ["ulises", "emilia"]
+	f = Fight.new()
+	add_child(f)
+	f.set_physics_process(false)
+	f.set_process(false)
+	check(f.rounds_to_win == 1, "a party bout is one round")
+	check(f.fighters[1].input_source is PlayerInput, "both party fighters are players")
+	f.free()
+	GameState.mode = "vs"
+	GameState.party_stage = "lobby"
+
+
+## Stickers from a finished match, and the results screen's routing: an
+## arcade win climbs, an arcade loss counts down to a continue.
+func _test_results() -> void:
+	print("[results]")
+	Closet.stickers = {}
+	Closet.new_stickers = []
+	var old_easy := Settings.easy_mode
+	Settings.easy_mode = true
+	var got := Closet.award_for_match({"mode": "arcade", "winner": 0, "chars": ["ulises", "emilia"],
+		"stats": [{"combo": 6, "supers": 1, "max": 0, "perfects": 1, "super_finish": true}, {"combo": 9}]})
+	for id: String in ["first_win", "beat_emilia", "combo5", "super", "perfect", "super_finish"]:
+		check(got.has(id), "an arcade win with a 6-hit combo earns %s" % id)
+	check(not got.has("max_super") and not got.has("big_kid"), "and nothing it did not do")
+	var cpu_only := Closet.award_for_match({"mode": "arcade", "winner": 1, "chars": ["ulises", "silvan"],
+		"stats": [{}, {"combo": 9, "supers": 3}]})
+	check(not cpu_only.has("beat_ulises") and cpu_only.is_empty(), "the CPU's feats earn nothing")
+	check(Closet.award_for_match({"mode": "arcade", "winner": 0, "chars": ["ulises", "emilia"], "stats": [{}, {}]}).is_empty(), "a sticker is only earned once")
+	check(Closet.new_stickers.size() == 6, "new stickers wait for the book (NEW! badge)")
+	# The arcade continue countdown.
+	GameState.start_arcade("ulises")
+	GameState.last_match = {"mode": "arcade", "winner": 1, "chars": ["ulises", "emilia"], "stats": [{}, {}]}
+	var r := ResultsScreen.new()
+	add_child(r)
+	check(r.count > 0.0, "an arcade loss starts the continue countdown")
+	r.continue_run()
+	check(GameState.match_stage != "", "CONTINUE goes straight back to a fight (through the VS screen)")
+	r.free()
+	Settings.easy_mode = false
+	GameState.arcade_continues = 0
+	r = ResultsScreen.new()
+	add_child(r)
+	check(r.count < 0.0 and r.game_over > 0.0, "no continues left is GAME OVER")
+	r.free()
+	GameState.last_match = {"mode": "arcade", "winner": 0, "chars": ["ulises", "emilia"], "stats": [{}, {}]}
+	GameState.start_arcade("ulises")
+	r = ResultsScreen.new()
+	add_child(r)
+	check(r.count < 0.0, "an arcade win has no countdown")
+	r.free()
+	Settings.easy_mode = old_easy
+	Closet.stickers = {}
+	Closet.new_stickers = []
+	GameState.match_stage = ""
 
 
 ## The tower's shape: the rungs climb UP the screen to the boss, every rung

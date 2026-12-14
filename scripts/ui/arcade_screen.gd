@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 			return
 		Sfx.play("confirm")
 		GameState.chars = [GameState.arcade_player, GameState.arcade_opponent()]
-		GameState.goto("fight")
+		GameState.begin_match()
 		return
 	queue_redraw()
 	marks.queue_redraw()

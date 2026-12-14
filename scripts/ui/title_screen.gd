@@ -171,8 +171,8 @@ func _confirm() -> void:
 		"closet":
 			GameState.goto("closet")
 		"friends":
-			GameState.mode = "vs"
-			GameState.goto("select")
+			GameState.party_stage = "lobby"
+			GameState.goto("party")
 		"options":
 			GameState.options_return = "title"
 			GameState.goto("options")
@@ -203,6 +203,17 @@ func _draw() -> void:
 	for i in bs.size():
 		var b: Dictionary = bs[i]
 		UI.big_button(self, b["rect"], b["label"], b["col"], i == idx, t, b["size"])
+		# A pulsing NEW! sticker on DRESS UP while the sticker book has
+		# stickers nobody has looked at yet, like PJ-Racing's new-parts badge.
+		if b["action"] == "closet" and not Closet.new_stickers.is_empty():
+			var r: Rect2 = b["rect"]
+			var at := Vector2(r.end.x - 6.0, r.position.y + 2.0)
+			var s := 1.0 + sin(t * 6.0) * 0.08
+			draw_set_transform(at, sin(t * 3.0) * 0.12, Vector2(s, s))
+			draw_rect(Rect2(-24, -10, 48, 20).grow(2), Color(0.05, 0.03, 0.1))
+			draw_rect(Rect2(-24, -10, 48, 20), Color("e8322e"))
+			UI.text(self, Vector2(0, 5), "NEW!", 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+			draw_set_transform(Vector2.ZERO)
 	var hint := "MOVE: D-pad / WASD / arrows      PRESS: L  (F or K)      F11: fullscreen"
 	if Controls.phone:
 		hint = "TAP A BUTTON     or PAD + L     A second player needs a gamepad"

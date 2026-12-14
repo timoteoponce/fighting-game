@@ -278,7 +278,7 @@ func _start_fight() -> void:
 		GameState.goto("arcade")
 		return
 	GameState.chars = [GameState.CHARACTERS[slots[0]["char"]], GameState.CHARACTERS[slots[1]["char"]]]
-	GameState.goto("fight")
+	GameState.begin_match()
 
 
 func _draw() -> void:

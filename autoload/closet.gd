@@ -34,6 +34,26 @@ const NICK_ADJ := ["TURBO", "MIGHTY", "SNEAKY", "COSMIC", "SPICY", "BOUNCY", "SU
 const NICK_NOUN := ["TACO", "PICKLE", "TORNADO", "MUFFIN", "DRAGON", "NOODLE", "MEATBALL", "COMET",
 	"WAFFLE", "BURRITO", "PENGUIN", "NUGGET", "DINOSAUR", "BANANA", "PANCAKE", "HAMSTER"]
 
+## The sticker book: one family collection, earned by whoever is playing.
+## `sticker_catalog()` is the full list (the "beat a fighter" ones come from the
+## roster, so a new fighter brings its own sticker). Each is {id, name, col}.
+const FIXED_STICKERS := [
+	["first_win", "FIRST WIN!", "ffd23f"],
+	["combo5", "5-HIT COMBO", "ff8a1f"],
+	["super", "SUPER!", "ff6fb5"],
+	["max_super", "MAX SUPER", "e8322e"],
+	["super_finish", "SUPER FINISH", "7b3fd1"],
+	["perfect", "PERFECT!", "1fb8c4"],
+	["big_kid", "BIG KID", "2a2a38"],
+	["dressed", "DRESSED UP", "2fae4a"],
+	["tower", "TOWER CLEARED", "c9a227"],
+	["party_champ", "PARTY CHAMP", "2f6fe0"],
+]
+## id -> true for every sticker earned, and the ones not yet seen in the book
+## (they put the NEW! badge on DRESS UP).
+var stickers := {}
+var new_stickers: Array = []
+
 ## id -> {"shirt": "rrggbb" or "", "pants", "shoes", "accent", "hat", "extra", "nick"}.
 ## An empty colour means "the fighter's own".
 var outfits := {}
@@ -158,18 +178,93 @@ func reset(id: String) -> void:
 	outfits[id] = blank()
 
 
+func sticker_catalog() -> Array:
+	var out := []
+	for e in FIXED_STICKERS:
+		out.append({"id": e[0], "name": e[1], "col": Color(e[2])})
+	var ids: Array = GameState.CHARACTERS.duplicate()
+	ids.append_array(GameState.LOCKED)
+	for id: String in ids:
+		var d := GameState.make_character(id)
+		out.append({"id": "beat_" + id, "name": "BEAT " + d.display, "col": d.colors.get("shirt", Color.GRAY), "secret": d.hidden})
+	return out
+
+
+func sticker_info(id: String) -> Dictionary:
+	for s: Dictionary in sticker_catalog():
+		if s["id"] == id:
+			return s
+	return {"id": id, "name": id.to_upper(), "col": Color.GRAY}
+
+
+## Gives a sticker. Returns true when it is new (and so worth a fanfare).
+func award(id: String) -> bool:
+	if stickers.has(id):
+		return false
+	stickers[id] = true
+	new_stickers.append(id)
+	save_closet()
+	return true
+
+
+## The stickers a finished match earns, from `GameState.last_match`. Only
+## human winners and human players' feats count: a CPU's combo is not yours.
+## Returns the ids that are new.
+func award_for_match(last: Dictionary) -> Array:
+	var got := []
+	var mode := str(last.get("mode", ""))
+	if mode == "demo":
+		return got
+	var humans := [0, 1] if mode in ["vs", "party"] else [0]
+	var w := int(last.get("winner", -1))
+	var chars: Array = last.get("chars", ["", ""])
+	var stats: Array = last.get("stats", [{}, {}])
+	var want := []
+	if w in humans:
+		want.append("first_win")
+		want.append("beat_" + str(chars[1 - w]))
+		if not Settings.easy_mode:
+			want.append("big_kid")
+		if mode == "arcade" and str(chars[1]) == GameState.BOSS_ID:
+			want.append("tower")
+	for i: int in humans:
+		var st: Dictionary = stats[i]
+		if int(st.get("combo", 0)) >= 5:
+			want.append("combo5")
+		if int(st.get("supers", 0)) >= 1:
+			want.append("super")
+		if int(st.get("max", 0)) >= 1:
+			want.append("max_super")
+		if bool(st.get("super_finish", false)):
+			want.append("super_finish")
+		if int(st.get("perfects", 0)) >= 1:
+			want.append("perfect")
+	for id: String in want:
+		if award(id):
+			got.append(id)
+	return got
+
+
 func save_closet() -> void:
 	if not persist:
 		return
 	var cfg := ConfigFile.new()
 	for id: String in outfits:
 		cfg.set_value("outfits", id, outfits[id])
+	cfg.set_value("stickers", "earned", stickers.keys())
+	cfg.set_value("stickers", "new", new_stickers)
 	cfg.save(SAVE_PATH)
 
 
 func load_closet() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK or not cfg.has_section("outfits"):
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	for id in cfg.get_value("stickers", "earned", []):
+		stickers[str(id)] = true
+	for id in cfg.get_value("stickers", "new", []):
+		new_stickers.append(str(id))
+	if not cfg.has_section("outfits"):
 		return
 	for id in cfg.get_section_keys("outfits"):
 		var o = cfg.get_value("outfits", id, {})

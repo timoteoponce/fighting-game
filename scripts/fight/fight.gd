@@ -28,6 +28,13 @@ var stage: Stage
 var effects: Effects
 var foreground: Foreground
 var coach: Coach
+## Per fighter, for the results screen and the stickers: biggest combo dealt,
+## supers and MAX supers thrown, rounds won without a scratch, and whether a
+## round was finished with a super.
+var match_stats := [
+	{"combo": 0, "supers": 0, "max": 0, "perfects": 0, "super_finish": false},
+	{"combo": 0, "supers": 0, "max": 0, "perfects": 0, "super_finish": false},
+]
 var camera: Camera2D
 var hud: Hud
 var debug_draw: Node2D
@@ -87,11 +94,19 @@ func _ready() -> void:
 	# Stage choice: Settings first (the options screen), then the --stage
 	# debug flag, then random. An unknown saved stage falls through to random.
 	var stage_id := Settings.stage if Settings.stage != "" and Stage.KINDS.has(Settings.stage) else ""
+	# The VS screen already announced a stage: play that one.
+	if Stage.KINDS.has(GameState.match_stage):
+		stage_id = GameState.match_stage
+		GameState.match_stage = ""
 	if stage_id == "":
 		stage_id = GameState.stage if GameState.stage != "" else Stage.KINDS.pick_random()
 	stage.kind = stage_id
 	rounds_to_win = Settings.rounds_to_win
 	timer_enabled = Settings.timer_enabled
+	if GameState.mode == "party":
+		# Party cup bouts are one round each, so a cup of four friends
+		# (six bouts) still fits before dinner.
+		rounds_to_win = 1
 	if GameState.mode == "arcade":
 		# Arcade bouts are their own rules: first to two rounds, and the
 		# opponent's level is the ladder's ramp rather than the Options setting.
@@ -102,7 +117,7 @@ func _ready() -> void:
 	for i in 2:
 		var f := Fighter.new()
 		var src
-		if GameState.mode == "vs" or (i == 0 and GameState.mode in ["cpu", "arcade"]):
+		if GameState.mode in ["vs", "party"] or (i == 0 and GameState.mode in ["cpu", "arcade"]):
 			src = PlayerInput.new(GameState.devices[i])
 		else:
 			src = CpuInput.new(GameState.cpu_level)
@@ -175,8 +190,8 @@ func _open_pause() -> void:
 
 
 ## Android's back button behaves like START in a fight — pause — and backs out
-## of the menus it opens. The CONTINUE?/GAME OVER/UNPLUGGED menus stay
-## START-selects only; they have no safe "back".
+## of the menus it opens. The UNPLUGGED menu is
+## START-select only; it has no safe "back".
 func _on_go_back() -> void:
 	if menu_stack.is_empty():
 		if phase != "over":
@@ -332,6 +347,8 @@ func _update_phase() -> void:
 			if phase_t >= 210:
 				if winner >= 0:
 					wins[winner] += 1
+					if fighters[winner].health >= fighters[winner].max_health:
+						match_stats[winner]["perfects"] += 1
 				if winner >= 0 and wins[winner] >= rounds_to_win:
 					phase = "over"
 					phase_t = 0
@@ -342,10 +359,14 @@ func _update_phase() -> void:
 					round_num += 1
 					start_round()
 		"over":
-			if phase_t == 200 and GameState.mode == "arcade":
-				_arcade_over()
-			elif phase_t == 200:
+			# The demo loops its own menu; every real match hands over to the
+			# results screen (winner, quote, stats, stickers, continue).
+			if phase_t == 200 and GameState.mode == "demo":
 				_open_menu("", ["REMATCH", "CHARACTER SELECT", "TITLE SCREEN"])
+			elif phase_t == 200:
+				GameState.last_match = {"chars": [fighters[0].def.id, fighters[1].def.id], "winner": winner,
+					"stats": match_stats.duplicate(true), "mode": GameState.mode}
+				GameState.goto("results")
 
 
 func _end_round(text: String) -> void:
@@ -356,21 +377,10 @@ func _end_round(text: String) -> void:
 		f.input_enabled = false
 
 
-## The end of an arcade bout. A win advances the ladder and returns to the
-## tower screen to show the progress; a loss offers the classic continue, or
-## the run is over.
-func _arcade_over() -> void:
-	if winner == 0:
-		GameState.arcade_advance()
-		GameState.goto("arcade")
-		return
-	if GameState.arcade_continues > 0 or Settings.easy_mode:
-		_open_menu("CONTINUE?", ["CONTINUE", "QUIT TO TITLE"])
-	else:
-		_open_menu("GAME OVER", ["QUIT TO TITLE"])
-
-
 func on_hyper(f: Fighter, m: MoveData) -> void:
+	match_stats[f.index]["supers"] += 1
+	if f.hyper_cost(m) >= int(Fighter.EX_COST):
+		match_stats[f.index]["max"] += 1
 	freeze = HYPER_FREEZE
 	freeze_owner = f
 	cutin_text = m.display
@@ -509,6 +519,10 @@ func _apply_hit(a: Fighter, d: Fighter, m: MoveData, point: Vector2, p: Projecti
 	var key := "%s %s" % [a.def.id, m.id if p == null else p.kind]
 	stats[key] = int(stats.get(key, 0)) + hp - d.health
 	var blocked := res == "block"
+	if not blocked:
+		match_stats[a.index]["combo"] = maxi(int(match_stats[a.index]["combo"]), d.combo)
+		if d.health == 0 and m.level == 3:
+			match_stats[a.index]["super_finish"] = true
 	if p != null:
 		p.register_hit()
 	# `register_hit` has already decremented, so nothing left means this was the
@@ -835,21 +849,11 @@ func _menu_action(item: String) -> void:
 				f.resync_input()
 		"OPTIONS":
 			_open_menu("OPTIONS", OPTIONS_ITEMS.duplicate())
-		"CONTINUE":
-			menu_stack.clear()
-			paused = false
-			# Easy Fighting never runs out of continues: a kid can always
-			# try that fight again.
-			if not Settings.easy_mode:
-				GameState.arcade_continues -= 1
-			wins = [0, 0]
-			round_num = 1
-			for f in fighters:
-				f.meter = 0.0
-				f.resync_input()
-			start_round()
 		"REMATCH":
 			menu_stack.clear()
+			for st: Dictionary in match_stats:
+				for k: String in st:
+					st[k] = false if k == "super_finish" else 0
 			wins = [0, 0]
 			round_num = 1
 			for f in fighters:
@@ -858,7 +862,10 @@ func _menu_action(item: String) -> void:
 		"CHARACTER SELECT":
 			menu_stack.clear()
 			paused = false
-			GameState.goto("select")
+			# Friends pick in the party lobby; the arcade picks on fighter select.
+			if GameState.mode in ["vs", "party"]:
+				GameState.party_stage = "lobby"
+			GameState.goto("party" if GameState.mode in ["vs", "party"] else "select")
 		"QUIT TO TITLE":
 			menu_stack.clear()
 			paused = false

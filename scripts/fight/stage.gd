@@ -11,6 +11,9 @@ extends Node2D
 
 const BASE_Y := 192.0
 const KINDS := ["field", "library", "rooftop", "dojo", "beach", "snow"]
+## What the VS screen calls each stage.
+const NAMES := {"field": "SOCCER STADIUM", "library": "MAGIC LIBRARY", "rooftop": "CITY ROOFTOP",
+	"dojo": "SUNSET DOJO", "beach": "SUNNY BEACH", "snow": "SNOWY PARK"}
 const CROWD := [Color("ff5a5a"), Color("ffd24a"), Color("5ac8ff"), Color("7dff8a"), Color("ff8ad8"), Color("ffffff"), Color("b28dff")]
 const BOOKS := [Color("c0392b"), Color("2980b9"), Color("27ae60"), Color("f1c40f"), Color("8e44ad"), Color("e67e22"), Color("ff7eb6"), Color("16a085")]
 

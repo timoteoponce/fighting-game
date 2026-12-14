@@ -6,14 +6,14 @@ extends Node2D
 ## LEFT/RIGHT (L presses the button rows). H leaves. Everything saves as it
 ## changes (autoload/closet.gd), so there is no "save" step to forget.
 
-const ROWS := ["fighter", "shirt", "pants", "shoes", "accent", "hat", "extra", "nick", "surprise", "reset", "done"]
+const ROWS := ["fighter", "shirt", "pants", "shoes", "accent", "hat", "extra", "nick", "surprise", "reset", "stickers", "done"]
 const ROW_NAMES := {"fighter": "FIGHTER", "hat": "HAT", "extra": "FACE", "nick": "NAME",
-	"surprise": "SURPRISE ME!", "reset": "START OVER", "done": "DONE"}
+	"surprise": "SURPRISE ME!", "reset": "START OVER", "stickers": "STICKER BOOK", "done": "DONE"}
 const ROW_X := 330.0
 const ROW_W := 290.0
-const ROW_TOP := 72.0
-const ROW_STEP := 24.0
-const BUTTON_ROWS := ["surprise", "reset", "done"]
+const ROW_TOP := 66.0
+const ROW_STEP := 23.0
+const BUTTON_ROWS := ["surprise", "reset", "stickers", "done"]
 
 var idx := 0
 var char_i := 0
@@ -103,8 +103,14 @@ func change(step: int) -> void:
 			Closet.new_nick(_id())
 		_:
 			return
-	Closet.save_closet()
+	_dressed()
 	_refresh()
+
+
+## Any change saves, and the first one ever earns the DRESSED UP sticker.
+func _dressed() -> void:
+	Closet.save_closet()
+	Closet.award("dressed")
 
 
 ## L on the selected row: the button rows act, the others step forward.
@@ -112,12 +118,16 @@ func press() -> void:
 	match ROWS[idx]:
 		"surprise":
 			Closet.surprise(_id())
-			Closet.save_closet()
+			_dressed()
 			_refresh()
 		"reset":
 			Closet.reset(_id())
 			Closet.save_closet()
 			_refresh()
+		"stickers":
+			_left = true
+			Sfx.play("confirm")
+			GameState.goto("stickers")
 		"done":
 			_leave()
 		_:
@@ -190,7 +200,7 @@ func _draw_row(i: int) -> void:
 	var o := Closet.outfit(_id())
 	var ink := Color(0.05, 0.1, 0.06)
 	if row in BUTTON_ROWS:
-		var col := Color("ffb21f") if row == "surprise" else (Color("2a7bd8") if row == "done" else Color("6a5c8a"))
+		var col := Color("ffb21f") if row == "surprise" else (Color("2a7bd8") if row == "done" else (Color("c0507a") if row == "stickers" else Color("6a5c8a")))
 		UI.big_button(self, Rect2(rect.position.x + 50.0, rect.position.y + 1.0, ROW_W - 100.0, 19.0), ROW_NAMES[row], col, sel, t, 12)
 		return
 	if sel:

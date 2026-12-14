@@ -69,6 +69,14 @@ func _switch(screen: String) -> void:
 			current = OptionsScreen.new()
 		"closet":
 			current = ClosetScreen.new()
+		"vs":
+			current = VsScreen.new()
+		"results":
+			current = ResultsScreen.new()
+		"party":
+			current = PartyScreen.new()
+		"stickers":
+			current = StickerBook.new()
 		"icon":
 			# Dev-only: renders art/icon.png with the real renderer and quits
 			# (tools/make_icon.gd). Not a player-facing screen.
